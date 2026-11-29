@@ -6,3 +6,4 @@ resources:
   - model-cache-pvc.yaml
   - deployment.yaml
   - service.yaml
+  - ingress.yaml
