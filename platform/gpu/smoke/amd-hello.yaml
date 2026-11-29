@@ -1,0 +1,21 @@
+# A job for AMD hardware: asks for one amd.com/gpu and only runs on AMD nodes.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: amd-hello
+  namespace: ai-training
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    sovereign.local/gpu-vendor: amd
+  containers:
+    - name: hello
+      image: docker.io/library/ubuntu:24.04
+      command: ["sh", "-c", "echo Hello from the AMD pool; sleep 3600"]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+          amd.com/gpu: 1
