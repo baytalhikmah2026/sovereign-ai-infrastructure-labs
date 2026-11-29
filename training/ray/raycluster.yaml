@@ -1,0 +1,60 @@
+# Meridian Bank's Ray cluster for distributed Python (Lab 31): one head, one CPU worker.
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: bank-ray
+  namespace: ai-training
+spec:
+  # Must match the Ray version inside the image
+  rayVersion: "2.60.1"
+  headGroupSpec:
+    # Every value here is text, even numbers
+    rayStartParams:
+      dashboard-host: "0.0.0.0"
+      # The head coordinates; work runs on the workers
+      num-cpus: "0"
+    template:
+      spec:
+        tolerations:
+          - key: nvidia.com/gpu
+            operator: Exists
+            effect: NoSchedule
+        containers:
+          - name: ray-head
+            image: docker.io/rayproject/ray:2.60.1-py312-cpu
+            ports:
+              - containerPort: 6379
+                name: gcs-server
+              - containerPort: 8265
+                name: dashboard
+              - containerPort: 10001
+                name: client
+            resources:
+              requests:
+                cpu: "1"
+                memory: 2Gi
+              limits:
+                cpu: "1"
+                memory: 2Gi
+  workerGroupSpecs:
+    - groupName: cpu-workers
+      replicas: 1
+      minReplicas: 1
+      maxReplicas: 2
+      rayStartParams: {}
+      template:
+        spec:
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Exists
+              effect: NoSchedule
+          containers:
+            - name: ray-worker
+              image: docker.io/rayproject/ray:2.60.1-py312-cpu
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 1Gi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
