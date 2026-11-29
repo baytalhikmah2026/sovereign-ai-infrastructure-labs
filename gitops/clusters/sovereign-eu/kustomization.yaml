@@ -11,3 +11,4 @@ resources:
   - cert-manager.yaml
   - pki.yaml
   - network.yaml
+  - logging.yaml
