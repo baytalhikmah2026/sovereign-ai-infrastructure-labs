@@ -1,0 +1,18 @@
+#cloud-config
+# Recipe for every Meridian Bank lab machine (sovereign-01, later sovereign-02).
+# Multipass reads this file when it creates the virtual machine.
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - curl
+  - jq
+  - make
+  - unzip
+  - ca-certificates
+  - nano
+snap:
+  commands:
+    - snap install yq
+    - snap install astral-uv --classic
+timezone: Etc/UTC

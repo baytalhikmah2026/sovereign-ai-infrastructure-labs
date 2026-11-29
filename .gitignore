@@ -1,0 +1,12 @@
+# Secrets and local machine files never go into Git
+*.key
+*.pem
+*.kubeconfig
+kubeconfig*
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tgz
+__pycache__/
+.venv/
