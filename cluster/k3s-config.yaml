@@ -1,0 +1,6 @@
+# K3s server settings for sovereign-01.
+# Copied to /etc/rancher/k3s/config.yaml before K3s is installed.
+node-name: sovereign-01
+write-kubeconfig-mode: "0644"
+tls-san:
+  - sovereign-01
