@@ -8,3 +8,5 @@ resources:
   - inference.yaml
   - rbac.yaml
   - api-gateway.yaml
+  - cert-manager.yaml
+  - pki.yaml

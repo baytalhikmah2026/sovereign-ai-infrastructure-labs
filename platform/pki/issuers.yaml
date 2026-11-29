@@ -1,0 +1,35 @@
+# Meridian Bank's own certificate authority (CA), built in two steps:
+# 1. a self-signed issuer creates the root CA certificate,
+# 2. the root CA then signs every other certificate in the cluster.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: sovereign-root-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: Meridian Bank Sovereign Root CA
+  secretName: sovereign-root-ca
+  duration: 87600h # 10 years
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned-bootstrap
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: sovereign-ca
+spec:
+  ca:
+    secretName: sovereign-root-ca

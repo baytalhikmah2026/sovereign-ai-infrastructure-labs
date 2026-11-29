@@ -1,0 +1,12 @@
+# Mutual TLS: clients must show a certificate signed by Meridian Bank's CA.
+# Traefik reads the CA from the ca.crt key of the api-sovereign-tls Secret.
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: require-client-cert
+spec:
+  minVersion: VersionTLS12
+  clientAuth:
+    secretNames:
+      - api-sovereign-tls
+    clientAuthType: RequireAndVerifyClientCert

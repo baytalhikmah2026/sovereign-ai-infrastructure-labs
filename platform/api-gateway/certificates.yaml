@@ -1,0 +1,45 @@
+# Certificates signed by Meridian Bank's CA (ClusterIssuer sovereign-ca).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: api-sovereign
+spec:
+  secretName: api-sovereign-tls
+  dnsNames:
+    - api.sovereign.local
+  usages:
+    - server auth
+  issuerRef:
+    name: sovereign-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: chat-sovereign
+spec:
+  secretName: chat-sovereign-tls
+  dnsNames:
+    - chat.sovereign.local
+  usages:
+    - server auth
+  issuerRef:
+    name: sovereign-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+# A certificate for a trusted client application (the bank's core banking system)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bank-client
+spec:
+  secretName: bank-client-tls
+  commonName: core-banking.meridian.example
+  usages:
+    - client auth
+  issuerRef:
+    name: sovereign-ca
+    kind: ClusterIssuer
+    group: cert-manager.io

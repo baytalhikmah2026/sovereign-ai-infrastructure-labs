@@ -4,6 +4,8 @@ metadata:
   name: api-gateway
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: pki
   interval: 10m
   path: ./platform/api-gateway
   prune: true

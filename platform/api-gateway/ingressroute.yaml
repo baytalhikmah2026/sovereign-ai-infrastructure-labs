@@ -1,11 +1,11 @@
-# Path-based routing for api.sovereign.local
+# Path-based routing for api.sovereign.local, HTTPS only, client certificate required
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: model-api
 spec:
   entryPoints:
-    - web
+    - websecure
   routes:
     # The model API: open to clients, but rate-limited
     - match: Host(`api.sovereign.local`) && PathPrefix(`/v1`)
@@ -29,3 +29,7 @@ spec:
       services:
         - name: vllm
           port: 8000
+  tls:
+    secretName: api-sovereign-tls
+    options:
+      name: require-client-cert

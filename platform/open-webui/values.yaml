@@ -21,6 +21,8 @@ ingress:
   enabled: true
   class: traefik
   host: chat.sovereign.local
+  tls: true
+  existingSecret: chat-sovereign-tls
 
 persistence:
   enabled: true
