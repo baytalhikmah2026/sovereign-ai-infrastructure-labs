@@ -10,6 +10,9 @@ spec:
   prune: true
   wait: true
   timeout: 10m
+  # The GPU metric collectors need Prometheus's ServiceMonitor type (Lab 27)
+  dependsOn:
+    - name: monitoring
   sourceRef:
     kind: GitRepository
     name: sovereign-ai

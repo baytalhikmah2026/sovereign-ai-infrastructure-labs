@@ -1,0 +1,17 @@
+# No-GPU path: tell Prometheus to collect the simulated GPU metrics. fake-gpu-operator
+# serves them on the Service nvidia-dcgm-exporter, port gpu-metrics (9400).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nvidia-dcgm-exporter
+  namespace: gpu-operator
+spec:
+  selector:
+    matchLabels:
+      app: nvidia-dcgm-exporter
+  endpoints:
+    - port: gpu-metrics
+      interval: 15s
+      # Keep the exporter's own namespace and pod labels (the GPU user), instead of
+      # renaming them to exported_namespace / exported_pod
+      honorLabels: true

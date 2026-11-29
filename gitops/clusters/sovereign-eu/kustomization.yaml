@@ -13,3 +13,4 @@ resources:
   - network.yaml
   - logging.yaml
   - gpu.yaml
+  - monitoring.yaml

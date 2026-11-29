@@ -1,0 +1,22 @@
+# A GPU job that reports itself as busy: on the no-GPU path the annotation sets the
+# simulated GPU utilization (percent, picked at random in the range) for this Pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-busy
+  namespace: ai-training
+  annotations:
+    run.ai/simulated-gpu-utilization: "70-90"
+spec:
+  restartPolicy: Never
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: busy
+      image: docker.io/library/ubuntu:24.04
+      command: ["sleep", "infinity"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1
