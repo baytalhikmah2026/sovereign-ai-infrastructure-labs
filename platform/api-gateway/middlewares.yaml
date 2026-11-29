@@ -1,0 +1,21 @@
+# Reusable Traefik building blocks for the model's front door.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: api-rate-limit
+spec:
+  rateLimit:
+    # each client may send 2 requests per second on average, with short bursts up to 4
+    average: 2
+    period: 1s
+    burst: 4
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ops-only
+spec:
+  basicAuth:
+    # Secret created by hand (never in Git), type kubernetes.io/basic-auth
+    secret: ops-basic-auth
+    realm: Meridian Ops

@@ -7,3 +7,4 @@ resources:
   - vllm-base.yaml
   - inference.yaml
   - rbac.yaml
+  - api-gateway.yaml

@@ -30,9 +30,9 @@ spec:
   values:
     model:
       maxModelLen: 4096
+    # The front door is now the Traefik IngressRoute in platform/api-gateway (Lab 16)
     ingress:
-      enabled: true
-      host: api.sovereign.local
+      enabled: false
   install:
     remediation:
       retries: 2

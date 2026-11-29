@@ -1,0 +1,31 @@
+# Path-based routing for api.sovereign.local
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: model-api
+spec:
+  entryPoints:
+    - web
+  routes:
+    # The model API: open to clients, but rate-limited
+    - match: Host(`api.sovereign.local`) && PathPrefix(`/v1`)
+      kind: Rule
+      middlewares:
+        - name: api-rate-limit
+      services:
+        - name: vllm
+          port: 8000
+    # Health checks: always answered, no limit
+    - match: Host(`api.sovereign.local`) && Path(`/health`)
+      kind: Rule
+      services:
+        - name: vllm
+          port: 8000
+    # Engine metrics: for the operations team only
+    - match: Host(`api.sovereign.local`) && PathPrefix(`/metrics`)
+      kind: Rule
+      middlewares:
+        - name: ops-only
+      services:
+        - name: vllm
+          port: 8000
