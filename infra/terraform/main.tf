@@ -31,12 +31,51 @@ resource "kubernetes_resource_quota_v1" "training_budget" {
     namespace = kubernetes_namespace_v1.team["ai-training"].metadata[0].name
   }
 
+  # GPUs (Lab 26): training may use 3 of the 4 GPUs, so one always stays free for serving
   spec {
     hard = {
-      "requests.cpu"    = "4"
-      "requests.memory" = "6Gi"
-      "limits.memory"   = "8Gi"
-      "pods"            = "20"
+      "requests.cpu"            = "4"
+      "requests.memory"         = "6Gi"
+      "limits.memory"           = "8Gi"
+      "pods"                    = "20"
+      "requests.nvidia.com/gpu" = "3"
+    }
+  }
+}
+
+# A GPU budget for the serving team (Lab 26). Only GPUs are capped here, so Pods in
+# ai-serving that don't use GPUs need no extra settings.
+resource "kubernetes_resource_quota_v1" "serving_budget" {
+  metadata {
+    name      = "serving-budget"
+    namespace = "ai-serving"
+  }
+
+  spec {
+    hard = {
+      "requests.nvidia.com/gpu" = "1"
+    }
+  }
+}
+
+# Sensible defaults for training Pods that don't declare their own (Lab 26).
+# With these, a Pod without a resources block is accepted by the training budget.
+resource "kubernetes_limit_range_v1" "training_defaults" {
+  metadata {
+    name      = "training-defaults"
+    namespace = kubernetes_namespace_v1.team["ai-training"].metadata[0].name
+  }
+
+  spec {
+    limit {
+      type = "Container"
+      default_request = {
+        cpu    = "100m"
+        memory = "128Mi"
+      }
+      default = {
+        memory = "256Mi"
+      }
     }
   }
 }
