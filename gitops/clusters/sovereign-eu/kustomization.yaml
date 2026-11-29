@@ -10,3 +10,4 @@ resources:
   - api-gateway.yaml
   - cert-manager.yaml
   - pki.yaml
+  - network.yaml

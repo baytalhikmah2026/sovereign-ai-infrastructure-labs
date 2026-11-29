@@ -13,9 +13,11 @@ resource "kubernetes_namespace_v1" "team" {
 
   metadata {
     name = each.key
-    labels = {
-      "app.kubernetes.io/managed-by" = "terraform"
-    }
+    labels = merge(
+      { "app.kubernetes.io/managed-by" = "terraform" },
+      # ai-training joins the AI zone covered by the default-deny network policy (Lab 18)
+      each.key == "ai-training" ? { "sovereign.local/zone" = "ai" } : {}
+    )
     annotations = {
       "sovereign.local/purpose" = each.value
     }

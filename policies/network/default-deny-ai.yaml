@@ -1,0 +1,27 @@
+# Calico GlobalNetworkPolicy: in every namespace of the AI zone, deny all traffic
+# except DNS lookups. Namespace NetworkPolicies then open only the paths we need.
+apiVersion: projectcalico.org/v3
+kind: GlobalNetworkPolicy
+metadata:
+  name: ai-zone-default-deny
+spec:
+  order: 2000
+  namespaceSelector: sovereign.local/zone == 'ai'
+  types:
+    - Ingress
+    - Egress
+  egress:
+    - action: Allow
+      protocol: UDP
+      destination:
+        namespaceSelector: projectcalico.org/name == 'kube-system'
+        selector: k8s-app == 'kube-dns'
+        ports:
+          - 53
+    - action: Allow
+      protocol: TCP
+      destination:
+        namespaceSelector: projectcalico.org/name == 'kube-system'
+        selector: k8s-app == 'kube-dns'
+        ports:
+          - 53
