@@ -10,3 +10,4 @@ kubeconfig*
 *.tgz
 __pycache__/
 .venv/
+.terraform.lock.hcl
