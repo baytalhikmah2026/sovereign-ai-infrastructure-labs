@@ -1,0 +1,21 @@
+# GPU path only: one container that asks for the nvidia runtime and runs nvidia-smi.
+# The runtime adds the driver tools to an ordinary Ubuntu image.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nvidia-smi
+  namespace: default
+spec:
+  runtimeClassName: nvidia
+  restartPolicy: Never
+  nodeSelector:
+    kubernetes.io/hostname: sovereign-01
+  containers:
+    - name: smi
+      image: docker.io/library/ubuntu:24.04
+      command: ["nvidia-smi"]
+      env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: all
+        - name: NVIDIA_DRIVER_CAPABILITIES
+          value: utility
