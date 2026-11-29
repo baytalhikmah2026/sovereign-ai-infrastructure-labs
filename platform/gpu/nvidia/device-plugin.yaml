@@ -28,3 +28,17 @@ spec:
     # Node Feature Discovery is already installed from platform/gpu/common
     nfd:
       enabled: false
+    # Time-slicing (Lab 23): each real card is announced as 4 nvidia.com/gpu that take turns.
+    # Cards with MIG (A100, H100 ...) can instead set migStrategy: mixed after creating MIG slices.
+    config:
+      default: shared
+      map:
+        shared: |
+          version: v1
+          sharing:
+            timeSlicing:
+              renameByDefault: false
+              failRequestsGreaterThanOne: true
+              resources:
+                - name: nvidia.com/gpu
+                  replicas: 4

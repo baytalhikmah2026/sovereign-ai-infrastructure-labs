@@ -1,0 +1,31 @@
+# Four small jobs that each want a GPU, to see one card shared (Lab 23).
+# GPU path: apply it with runtimeClassName nvidia added to the Pod template.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-share
+  namespace: ai-training
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: gpu-share
+  template:
+    metadata:
+      labels:
+        app: gpu-share
+    spec:
+      containers:
+        - name: job
+          image: docker.io/library/ubuntu:24.04
+          command: ["sh", "-c", "nvidia-smi -L; sleep infinity"]
+          env:
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: utility
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+              nvidia.com/gpu: 1

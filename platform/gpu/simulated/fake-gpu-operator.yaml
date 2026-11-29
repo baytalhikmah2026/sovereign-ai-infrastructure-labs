@@ -36,6 +36,7 @@ spec:
       nodePoolLabelKey: run.ai/simulated-gpu-node-pool
       nodePools:
         default:
-          gpuProduct: NVIDIA-H100-80GB-HBM3
-          gpuCount: 2
-          gpuMemory: 81559
+          # Lab 23: the two H100s are shared in halves, so the pool offers 4 GPU slices
+          gpuProduct: NVIDIA-H100-80GB-HBM3-SHARED
+          gpuCount: 4
+          gpuMemory: 40779
