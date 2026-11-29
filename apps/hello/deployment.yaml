@@ -18,6 +18,9 @@ spec:
         - name: hello
           image: docker.io/library/python:3.12-slim
           command: ["python", "/app/server.py"]
+          env:
+            - name: GREETING
+              value: "Hello from Meridian Bank, delivered by Flux"
           ports:
             - name: http
               containerPort: 8080

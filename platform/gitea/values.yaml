@@ -1,0 +1,51 @@
+# Gitea (chart gitea 12.7.0): Meridian Bank's in-cluster Git server at git.sovereign.local.
+# Lightweight setup: SQLite database, in-memory cache and sessions, no extra databases.
+gitea:
+  admin:
+    existingSecret: gitea-admin
+    email: "platform@meridian.example"
+  config:
+    server:
+      DOMAIN: git.sovereign.local
+      ROOT_URL: http://git.sovereign.local/
+      SSH_DOMAIN: git.sovereign.local
+    database:
+      DB_TYPE: sqlite3
+    session:
+      PROVIDER: memory
+    cache:
+      ADAPTER: memory
+    queue:
+      TYPE: level
+    service:
+      DISABLE_REGISTRATION: true
+
+valkey-cluster:
+  enabled: false
+valkey:
+  enabled: false
+postgresql:
+  enabled: false
+postgresql-ha:
+  enabled: false
+
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClass: local-path
+
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: git.sovereign.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi

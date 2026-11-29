@@ -1,0 +1,42 @@
+# The model server, installed by Flux from our chart in the zot registry.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: inference-chart
+  namespace: flux-system
+spec:
+  interval: 10m
+  url: oci://zot.platform.svc.cluster.local:5000/charts/inference
+  insecure: true
+  ref:
+    semver: "0.1.x"
+  layerSelector:
+    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vllm
+  namespace: ai-serving
+spec:
+  interval: 10m
+  releaseName: vllm
+  chartRef:
+    kind: OCIRepository
+    name: inference-chart
+    namespace: flux-system
+  timeout: 15m
+  values:
+    model:
+      maxModelLen: 4096
+    ingress:
+      enabled: true
+      host: api.sovereign.local
+  install:
+    remediation:
+      retries: 2
+  upgrade:
+    remediation:
+      retries: 2
+      remediateLastFailure: true
