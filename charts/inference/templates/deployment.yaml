@@ -1,34 +1,35 @@
-# vLLM on CPU, serving Qwen3-0.6B through an OpenAI-compatible API on port 8000.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: vllm
+  name: {{ .Release.Name }}
   labels:
-    app: vllm
+    {{- include "inference.labels" . | nindent 4 }}
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: vllm
+      app: {{ .Release.Name }}
   template:
     metadata:
       labels:
-        app: vllm
+        {{- include "inference.labels" . | nindent 8 }}
     spec:
+      {{- with .Values.nodeSelector }}
       nodeSelector:
-        sovereign.local/role: ml
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: vllm
-          image: docker.io/vllm/vllm-openai-cpu:v0.34.0
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           command: ["vllm", "serve"]
           args:
-            - Qwen/Qwen3-0.6B
+            - {{ .Values.model.name | quote }}
             - --served-model-name
-            - qwen3-0.6b
+            - {{ .Values.model.servedName | quote }}
             - --max-model-len
-            - "4096"
+            - {{ .Values.model.maxModelLen | quote }}
             - --host
             - 0.0.0.0
             - --port
@@ -37,22 +38,18 @@ spec:
             - name: HF_HOME
               value: /models/huggingface
             - name: VLLM_CPU_KVCACHE_SPACE
-              value: "1"
+              value: {{ .Values.kvCacheGiB | quote }}
           ports:
             - name: http
               containerPort: 8000
           resources:
-            requests:
-              cpu: "2"
-              memory: 3Gi
-            limits:
-              memory: 5Gi
+            {{- toYaml .Values.resources | nindent 12 }}
           startupProbe:
             httpGet:
               path: /health
               port: http
             periodSeconds: 10
-            failureThreshold: 90
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
           readinessProbe:
             httpGet:
               path: /health
@@ -66,7 +63,7 @@ spec:
       volumes:
         - name: model-cache
           persistentVolumeClaim:
-            claimName: model-cache
+            claimName: {{ .Values.modelCache.existingClaim }}
         - name: shm
           emptyDir:
             medium: Memory

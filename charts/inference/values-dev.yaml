@@ -1,0 +1,11 @@
+# Development: shorter conversations, smaller footprint, no public name.
+model:
+  maxModelLen: 2048
+resources:
+  requests:
+    cpu: "1"
+    memory: 2Gi
+  limits:
+    memory: 3Gi
+ingress:
+  enabled: false

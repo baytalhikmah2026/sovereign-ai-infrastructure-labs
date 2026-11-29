@@ -1,0 +1,6 @@
+# Production: the full context length and the public name api.sovereign.local.
+model:
+  maxModelLen: 4096
+ingress:
+  enabled: true
+  host: api.sovereign.local

@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: platform
+resources:
+  - namespace.yaml
+  - zot.yaml
+configMapGenerator:
+  - name: zot-config
+    files:
+      - config.json
