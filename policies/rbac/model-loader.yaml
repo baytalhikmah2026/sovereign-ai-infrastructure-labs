@@ -1,0 +1,30 @@
+# An identity for a program (not a person): it may read ConfigMaps in ai-serving, nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: model-loader
+  namespace: ai-serving
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: config-reader
+  namespace: ai-serving
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: model-loader-config-reader
+  namespace: ai-serving
+subjects:
+  - kind: ServiceAccount
+    name: model-loader
+    namespace: ai-serving
+roleRef:
+  kind: Role
+  name: config-reader
+  apiGroup: rbac.authorization.k8s.io

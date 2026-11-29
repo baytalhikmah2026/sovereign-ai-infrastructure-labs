@@ -6,3 +6,4 @@ resources:
   - registry.yaml
   - vllm-base.yaml
   - inference.yaml
+  - rbac.yaml

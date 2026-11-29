@@ -1,0 +1,58 @@
+# The research team (group ai-research): full working rights in ai-training,
+# read-only look at the production model in ai-serving.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: research-trainer
+  namespace: ai-training
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "configmaps", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: research-trainer
+  namespace: ai-training
+subjects:
+  - kind: Group
+    name: ai-research
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: research-trainer
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: model-observer
+  namespace: ai-serving
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: research-observer
+  namespace: ai-serving
+subjects:
+  - kind: Group
+    name: ai-research
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: model-observer
+  apiGroup: rbac.authorization.k8s.io
