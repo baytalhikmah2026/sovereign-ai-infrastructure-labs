@@ -1,0 +1,23 @@
+# Calico v3.33.1 settings, read by the tigera-operator.
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    # K3s needs container IP forwarding switched on
+    containerIPForwarding: Enabled
+    ipPools:
+      - name: default-ipv4-ippool
+        blockSize: 26
+        cidr: 10.42.0.0/16
+        encapsulation: VXLANCrossSubnet
+        natOutgoing: Enabled
+        nodeSelector: all()
+---
+# Lets kubectl manage Calico's own policy objects (projectcalico.org/v3), used in Lab 18
+apiVersion: operator.tigera.io/v1
+kind: APIServer
+metadata:
+  name: default
+spec: {}
