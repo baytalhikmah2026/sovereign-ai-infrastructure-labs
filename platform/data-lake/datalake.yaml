@@ -1,0 +1,44 @@
+# A small "librarian" Pod that keeps the data lake mounted at /lake.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: datalake
+  labels:
+    app: datalake
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: datalake
+  template:
+    metadata:
+      labels:
+        app: datalake
+    spec:
+      terminationGracePeriodSeconds: 5
+      nodeSelector:
+        sovereign.local/role: ml
+      containers:
+        - name: librarian
+          image: docker.io/library/busybox:1.37
+          command: ["sh", "-c"]
+          args:
+            - |
+              mkdir -p /lake/raw /lake/curated
+              echo "librarian: data lake mounted, $(find /lake -type f | wc -l) files on the shelves"
+              while true; do sleep 3600; done
+          volumeMounts:
+            - name: lake
+              mountPath: /lake
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              memory: 32Mi
+      volumes:
+        - name: lake
+          persistentVolumeClaim:
+            claimName: datalake

@@ -3,4 +3,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - ingest-pod.yaml
+  - datalake-pvc.yaml
+  - datalake.yaml
 namespace: ai-data

@@ -1,0 +1,12 @@
+# A request for 2 GiB of disk that outlives any Pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: datalake
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
