@@ -1,0 +1,101 @@
+# Meridian Bank's simulated GPU fleet (Lab 28): two cheap spot nodes and one on-demand node,
+# each with 8 H100s. KWOK makes them look Ready; no real machine exists behind them.
+# Apply by hand: kubectl apply -f platform/kwok/nodes/gpu-fleet.yaml
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-spot-1
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/hostname: kwok-spot-1
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    node.kubernetes.io/instance-type: gpu-8x-h100
+    karpenter.sh/capacity-type: spot
+    sovereign.local/gpu-vendor: nvidia-sim
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+status:
+  capacity:
+    cpu: "32"
+    memory: 256Gi
+    pods: "110"
+    nvidia.com/gpu: "8"
+  allocatable:
+    cpu: "32"
+    memory: 256Gi
+    pods: "110"
+    nvidia.com/gpu: "8"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-spot-2
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/hostname: kwok-spot-2
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    node.kubernetes.io/instance-type: gpu-8x-h100
+    karpenter.sh/capacity-type: spot
+    sovereign.local/gpu-vendor: nvidia-sim
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+status:
+  capacity:
+    cpu: "32"
+    memory: 256Gi
+    pods: "110"
+    nvidia.com/gpu: "8"
+  allocatable:
+    cpu: "32"
+    memory: 256Gi
+    pods: "110"
+    nvidia.com/gpu: "8"
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-ondemand-1
+  annotations:
+    kwok.x-k8s.io/node: fake
+    node.alpha.kubernetes.io/ttl: "0"
+  labels:
+    type: kwok
+    kubernetes.io/hostname: kwok-ondemand-1
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    node.kubernetes.io/instance-type: gpu-8x-h100
+    karpenter.sh/capacity-type: on-demand
+    sovereign.local/gpu-vendor: nvidia-sim
+    nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+spec:
+  taints:
+    - key: kwok.x-k8s.io/node
+      value: fake
+      effect: NoSchedule
+status:
+  capacity:
+    cpu: "32"
+    memory: 256Gi
+    pods: "110"
+    nvidia.com/gpu: "8"
+  allocatable:
+    cpu: "32"
+    memory: 256Gi
+    pods: "110"
+    nvidia.com/gpu: "8"

@@ -1,0 +1,7 @@
+# KWOK v0.8.0 (downloaded release files): simulates Nodes and their Pods without real machines.
+# It only manages Nodes annotated kwok.x-k8s.io/node=fake. The fleet in nodes/ is applied by hand.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - kwok.yaml
+  - stage-fast.yaml

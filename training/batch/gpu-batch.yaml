@@ -1,0 +1,54 @@
+# A batch job for the simulated GPU fleet (Lab 28): 3 workers, 1 GPU each, that prefer
+# cheap spot nodes and fall back to on-demand ones.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-batch
+  namespace: ai-training
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: gpu-batch
+  template:
+    metadata:
+      labels:
+        app: gpu-batch
+    spec:
+      # Time to save work after the "you're being removed" signal
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        type: kwok
+      tolerations:
+        - key: kwok.x-k8s.io/node
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: karpenter.sh/capacity-type
+                    operator: In
+                    values:
+                      - spot
+      containers:
+        - name: worker
+          image: docker.io/library/ubuntu:24.04
+          command: ["sleep", "infinity"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+# Keep at least 2 of the 3 workers running during planned disruptions like a drain.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gpu-batch
+  namespace: ai-training
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: gpu-batch
