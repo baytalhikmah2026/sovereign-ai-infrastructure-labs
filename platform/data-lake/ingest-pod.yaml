@@ -1,0 +1,66 @@
+# Two containers in one Pod: a collector writes transaction batches,
+# a processor reads them. They share a scratch folder made of memory.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ml-ingest
+  labels:
+    app: ml-ingest
+spec:
+  terminationGracePeriodSeconds: 5
+  nodeSelector:
+    sovereign.local/role: ml
+  volumes:
+    - name: scratch
+      emptyDir:
+        medium: Memory
+        sizeLimit: 64Mi
+  containers:
+    - name: collector
+      image: docker.io/library/busybox:1.37
+      command: ["sh", "-c"]
+      args:
+        - |
+          n=0
+          while true; do
+            n=$((n + 1))
+            f=/scratch/batch-$(printf %04d $n).csv
+            echo "txn_id,account,amount_eur" > $f
+            for i in 1 2 3 4 5; do
+              echo "$n-$i,DE89-$((RANDOM % 9000 + 1000)),$((RANDOM % 500)).$((RANDOM % 100))" >> $f
+            done
+            echo "collector: wrote $f"
+            # keep only the newest 20 batches, so the memory tray never fills up
+            ls -t /scratch/*.csv | tail -n +21 | xargs -r rm
+            sleep 5
+          done
+      volumeMounts:
+        - name: scratch
+          mountPath: /scratch
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi
+    - name: processor
+      image: docker.io/library/busybox:1.37
+      command: ["sh", "-c"]
+      args:
+        - |
+          while true; do
+            batches=$(ls /scratch | wc -l)
+            rows=$(cat /scratch/*.csv 2>/dev/null | grep -vc txn_id)
+            echo "processor: $batches batches, $rows transactions ready for the model"
+            sleep 5
+          done
+      volumeMounts:
+        - name: scratch
+          mountPath: /scratch
+          readOnly: true
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi
