@@ -19,6 +19,9 @@ spec:
         name: node-feature-discovery
   values:
     worker:
+      # Inspect every node, tainted GPU nodes included (Lab 25)
+      tolerations:
+        - operator: Exists
       config:
         sources:
           pci:

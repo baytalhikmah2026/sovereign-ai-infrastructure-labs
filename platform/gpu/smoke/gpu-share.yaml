@@ -15,6 +15,11 @@ spec:
       labels:
         app: gpu-share
     spec:
+      # GPU nodes carry the taint nvidia.com/gpu (Lab 25); GPU jobs accept it
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
       containers:
         - name: job
           image: docker.io/library/ubuntu:24.04

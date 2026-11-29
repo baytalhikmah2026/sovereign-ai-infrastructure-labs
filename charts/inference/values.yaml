@@ -1,4 +1,7 @@
 # Default settings for the inference chart. Environment files override only what differs.
+# How many copies of the model server run (0 lets it nap)
+replicaCount: 1
+
 image:
   repository: docker.io/vllm/vllm-openai-cpu
   tag: v0.34.0
@@ -24,6 +27,11 @@ resources:
 
 nodeSelector:
   sovereign.local/role: ml
+
+# Optional scheduling rules (Lab 25): runtime, taint tolerations and node affinity
+runtimeClassName: ""
+tolerations: []
+affinity: {}
 
 startupProbe:
   failureThreshold: 90

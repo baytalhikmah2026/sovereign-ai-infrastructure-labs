@@ -1,0 +1,23 @@
+# GPU path: the CUDA build of vLLM on one NVIDIA GPU (used from Module 5).
+image:
+  repository: docker.io/vllm/vllm-openai
+  tag: v0.34.0
+# Start through K3s's NVIDIA runtime (Lab 21)
+runtimeClassName: nvidia
+resources:
+  limits:
+    nvidia.com/gpu: 1
+# Accept the GPU node's taint, and only run on NVIDIA nodes
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: sovereign.local/gpu-vendor
+              operator: In
+              values:
+                - nvidia

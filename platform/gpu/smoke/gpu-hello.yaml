@@ -7,6 +7,11 @@ metadata:
   namespace: ai-training
 spec:
   restartPolicy: Never
+  # GPU nodes carry the taint nvidia.com/gpu (Lab 25); GPU jobs accept it
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
   containers:
     - name: hello
       image: docker.io/library/ubuntu:24.04
