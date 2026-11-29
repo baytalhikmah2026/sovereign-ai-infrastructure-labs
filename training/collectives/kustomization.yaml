@@ -1,0 +1,12 @@
+# kubectl apply -k training/collectives: the benchmark Pods, their Service and the script.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - bench.yaml
+configMapGenerator:
+  - name: bench-code
+    files:
+      - allreduce_bench.py
+generatorOptions:
+  disableNameSuffixHash: true

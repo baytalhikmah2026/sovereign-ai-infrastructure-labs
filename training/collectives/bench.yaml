@@ -1,0 +1,114 @@
+# Lab 36: two benchmark Pods on two nodes, plus a headless Service that gives them DNS names.
+apiVersion: v1
+kind: Service
+metadata:
+  name: collectives
+spec:
+  clusterIP: None
+  # Publish the names before the Pods are ready, so the two can find each other early
+  publishNotReadyAddresses: true
+  selector:
+    app: allreduce-bench
+  ports:
+    - name: rendezvous
+      port: 29500
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bench-0
+  labels:
+    app: allreduce-bench
+  annotations:
+    k8s.v1.cni.cncf.io/networks: '[{"name": "training-lane", "interface": "net1", "ips": ["192.168.250.21/24"]}]'
+spec:
+  # bench-0.collectives.ai-training.svc.cluster.local becomes this Pod's DNS name
+  hostname: bench-0
+  subdomain: collectives
+  restartPolicy: Never
+  nodeSelector:
+    kubernetes.io/hostname: sovereign-01
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: bench
+      image: docker.io/library/python:3.12-slim
+      env:
+        # Which network carries the training traffic: eth0 (Pod network) or net1 (training lane)
+        - name: LANE
+          value: eth0
+        - name: NODE_RANK
+          value: "0"
+      command:
+        - bash
+        - -c
+        - |
+          pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          if [ "$LANE" = "net1" ]; then MASTER=192.168.250.21; else MASTER=bench-0.collectives; fi
+          export GLOO_SOCKET_IFNAME="$LANE"
+          torchrun --nnodes 2 --nproc-per-node 1 --node-rank "$NODE_RANK" --master-addr "$MASTER" --master-port 29500 /code/allreduce_bench.py
+      resources:
+        requests:
+          cpu: 500m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+      volumeMounts:
+        - name: code
+          mountPath: /code
+  volumes:
+    - name: code
+      configMap:
+        name: bench-code
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bench-1
+  labels:
+    app: allreduce-bench
+  annotations:
+    k8s.v1.cni.cncf.io/networks: '[{"name": "training-lane", "interface": "net1", "ips": ["192.168.250.22/24"]}]'
+spec:
+  # bench-1.collectives.ai-training.svc.cluster.local becomes this Pod's DNS name
+  hostname: bench-1
+  subdomain: collectives
+  restartPolicy: Never
+  nodeSelector:
+    kubernetes.io/hostname: sovereign-02
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: bench
+      image: docker.io/library/python:3.12-slim
+      env:
+        # Which network carries the training traffic: eth0 (Pod network) or net1 (training lane)
+        - name: LANE
+          value: eth0
+        - name: NODE_RANK
+          value: "1"
+      command:
+        - bash
+        - -c
+        - |
+          pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          if [ "$LANE" = "net1" ]; then MASTER=192.168.250.21; else MASTER=bench-0.collectives; fi
+          export GLOO_SOCKET_IFNAME="$LANE"
+          torchrun --nnodes 2 --nproc-per-node 1 --node-rank "$NODE_RANK" --master-addr "$MASTER" --master-port 29500 /code/allreduce_bench.py
+      resources:
+        requests:
+          cpu: 500m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+      volumeMounts:
+        - name: code
+          mountPath: /code
+  volumes:
+    - name: code
+      configMap:
+        name: bench-code
