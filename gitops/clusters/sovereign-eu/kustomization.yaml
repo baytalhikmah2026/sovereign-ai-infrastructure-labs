@@ -18,3 +18,4 @@ resources:
   - keda.yaml
   - karpenter.yaml
   - kuberay.yaml
+  - multus.yaml

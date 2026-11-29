@@ -1,0 +1,44 @@
+# Two probe Pods on two nodes, each with a second network card on the training lane (Lab 35).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lane-a
+  namespace: ai-training
+  labels:
+    app: lane-probe
+  annotations:
+    # Second card net1 on the training lane, with a fixed address
+    k8s.v1.cni.cncf.io/networks: '[{"name": "training-lane", "interface": "net1", "ips": ["192.168.250.11/24"]}]'
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: sovereign-01
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: probe
+      image: docker.io/library/busybox:1.37
+      command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lane-b
+  namespace: ai-training
+  labels:
+    app: lane-probe
+  annotations:
+    # Second card net1 on the training lane, with a fixed address
+    k8s.v1.cni.cncf.io/networks: '[{"name": "training-lane", "interface": "net1", "ips": ["192.168.250.12/24"]}]'
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: sovereign-02
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: probe
+      image: docker.io/library/busybox:1.37
+      command: ["sleep", "3600"]

@@ -1,0 +1,6 @@
+# Multus CNI v4.3.2, thick plugin (downloaded release manifest, image pinned to v4.3.2-thick).
+# It sits in front of Calico and can give Pods extra network cards.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - multus-daemonset-thick.yml

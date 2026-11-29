@@ -1,0 +1,17 @@
+# The training lane (Lab 35): a second network card for training Pods, made with ipvlan
+# on the node's main network card, with fixed addresses chosen per Pod (static IPAM).
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: training-lane
+  namespace: ai-training
+spec:
+  config: |
+    {
+      "cniVersion": "1.0.0",
+      "name": "training-lane",
+      "type": "ipvlan",
+      "mode": "l2",
+      "capabilities": { "ips": true },
+      "ipam": { "type": "static" }
+    }
