@@ -1,0 +1,36 @@
+# Lab 34: one Pod, two training processes started by torchrun, sharing one model with FSDP2.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fsdp-train
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: train
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+              torchrun --nproc-per-node 2 /code/train_fsdp.py
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1536Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: fsdp-code
