@@ -16,3 +16,4 @@ resources:
   - monitoring.yaml
   - kwok.yaml
   - keda.yaml
+  - karpenter.yaml

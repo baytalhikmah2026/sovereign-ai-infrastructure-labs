@@ -1,0 +1,48 @@
+# Karpenter v1.15.1 with its kwok provider: creates simulated nodes (managed by KWOK, Lab 28)
+# whenever Pods can't be scheduled, and removes them when they're no longer needed.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: karpenter
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: karpenter
+  targetNamespace: kube-system
+  chart:
+    spec:
+      chart: ./kwok/charts
+      sourceRef:
+        kind: GitRepository
+        name: karpenter
+  install:
+    crds: Create
+  upgrade:
+    crds: CreateReplace
+  values:
+    controller:
+      # The image we built with ko and pushed to zot
+      image:
+        repository: registry.sovereign.local/karpenter/kwok
+        tag: v1.15.1
+      env:
+        - name: INSTANCE_TYPES_FILE_PATH
+          value: /etc/karpenter/instance_types.json
+      extraVolumeMounts:
+        - name: instance-types
+          mountPath: /etc/karpenter
+          readOnly: true
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+    # Run on sovereign-01, the node that can pull from zot (cluster/registries.yaml)
+    nodeSelector:
+      kubernetes.io/os: linux
+      kubernetes.io/hostname: sovereign-01
+    extraVolumes:
+      - name: instance-types
+        configMap:
+          name: karpenter-instance-types

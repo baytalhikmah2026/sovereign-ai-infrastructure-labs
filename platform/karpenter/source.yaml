@@ -1,0 +1,15 @@
+# Karpenter's source at v1.15.1: Flux takes the kwok provider's Helm chart straight from it.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: karpenter
+  namespace: flux-system
+spec:
+  interval: 24h
+  url: https://github.com/kubernetes-sigs/karpenter
+  ref:
+    tag: v1.15.1
+  # Only the chart folder is needed
+  ignore: |
+    /*
+    !/kwok/charts/

@@ -1,0 +1,60 @@
+# The GPU machine types Karpenter may create (Lab 30). Karpenter's built-in kwok types have
+# no GPUs, so we give it our own list: a small 1-GPU type and a big 8-GPU type, each sold
+# as spot (cheaper) and on-demand, with an hourly price.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: karpenter-instance-types
+  namespace: kube-system
+data:
+  instance_types.json: |
+    [
+      {
+        "name": "l4.xlarge",
+        "offerings": [
+          {
+            "Price": 0.33,
+            "Available": true,
+            "Requirements": [
+              {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["spot"]},
+              {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["sovereign-zone-a"]}
+            ]
+          },
+          {
+            "Price": 0.98,
+            "Available": true,
+            "Requirements": [
+              {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"]},
+              {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["sovereign-zone-a"]}
+            ]
+          }
+        ],
+        "architecture": "amd64",
+        "operatingSystems": ["linux"],
+        "resources": {"cpu": "4", "memory": "16Gi", "nvidia.com/gpu": "1"}
+      },
+      {
+        "name": "h100.8xlarge",
+        "offerings": [
+          {
+            "Price": 12.29,
+            "Available": true,
+            "Requirements": [
+              {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["spot"]},
+              {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["sovereign-zone-a"]}
+            ]
+          },
+          {
+            "Price": 39.33,
+            "Available": true,
+            "Requirements": [
+              {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"]},
+              {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["sovereign-zone-a"]}
+            ]
+          }
+        ],
+        "architecture": "amd64",
+        "operatingSystems": ["linux"],
+        "resources": {"cpu": "96", "memory": "1024Gi", "nvidia.com/gpu": "8"}
+      }
+    ]

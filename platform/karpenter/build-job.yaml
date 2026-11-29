@@ -1,0 +1,37 @@
+# One-off build (Lab 30): compile Karpenter's kwok provider v1.15.1 with ko and push the image
+# to zot. Karpenter publishes no ready-made image for this provider. Applied by hand.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: karpenter-kwok-build
+  namespace: platform
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: sovereign-01
+      containers:
+        - name: build
+          image: docker.io/library/golang:1.26.11
+          env:
+            # Push straight to zot inside the cluster; nodes pull it as registry.sovereign.local/karpenter/kwok
+            - name: KO_DOCKER_REPO
+              value: zot.platform.svc.cluster.local:5000/karpenter/kwok
+          command:
+            - bash
+            - -c
+            - |
+              set -eux
+              go install github.com/google/ko@v0.19.1
+              git clone --depth 1 --branch v1.15.1 https://github.com/kubernetes-sigs/karpenter.git /src
+              cd /src
+              ko build ./kwok --bare --insecure-registry --tags v1.15.1 --platform "linux/$(go env GOARCH)"
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              memory: 3Gi

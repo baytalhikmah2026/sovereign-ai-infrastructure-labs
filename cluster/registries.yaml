@@ -1,0 +1,6 @@
+# K3s registry settings (Lab 30): pull images from our zot registry over plain HTTP.
+# Copied to /etc/rancher/k3s/registries.yaml on each node that pulls from zot, then K3s restarts.
+mirrors:
+  registry.sovereign.local:
+    endpoint:
+      - "http://registry.sovereign.local"

@@ -1,0 +1,30 @@
+# A sudden burst of GPU work for Karpenter's node pool (Lab 30): starts with 0 workers.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-burst
+  namespace: ai-training
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: gpu-burst
+  template:
+    metadata:
+      labels:
+        app: gpu-burst
+    spec:
+      # Only on nodes from Karpenter's GPU pool
+      nodeSelector:
+        karpenter.sh/nodepool: gpu-fleet
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: worker
+          image: docker.io/library/ubuntu:24.04
+          command: ["sleep", "infinity"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
