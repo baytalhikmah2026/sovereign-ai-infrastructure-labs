@@ -1,0 +1,41 @@
+# No-GPU path: run:ai's fake-gpu-operator v0.2.1 makes nodes in the "default" pool
+# announce simulated nvidia.com/gpu cards, with a fake nvidia-smi and GPU metrics.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: fake-gpu-operator-chart
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/run-ai/fake-gpu-operator/fake-gpu-operator
+  ref:
+    tag: "0.2.1"
+  layerSelector:
+    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fake-gpu-operator
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: fake-gpu-operator
+  targetNamespace: gpu-operator
+  install:
+    createNamespace: true
+  chartRef:
+    kind: OCIRepository
+    name: fake-gpu-operator-chart
+  values:
+    # K3s already ships a RuntimeClass called nvidia, so the chart must not create its own
+    runtimeClass:
+      enabled: false
+    topology:
+      nodePoolLabelKey: run.ai/simulated-gpu-node-pool
+      nodePools:
+        default:
+          gpuProduct: NVIDIA-H100-80GB-HBM3
+          gpuCount: 2
+          gpuMemory: 81559

@@ -1,0 +1,6 @@
+# No-GPU path: hardware labels plus simulated NVIDIA GPUs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../common
+  - fake-gpu-operator.yaml

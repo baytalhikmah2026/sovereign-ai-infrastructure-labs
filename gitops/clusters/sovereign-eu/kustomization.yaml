@@ -12,3 +12,4 @@ resources:
   - pki.yaml
   - network.yaml
   - logging.yaml
+  - gpu.yaml

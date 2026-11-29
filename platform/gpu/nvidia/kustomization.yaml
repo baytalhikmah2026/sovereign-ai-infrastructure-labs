@@ -1,0 +1,6 @@
+# GPU path: hardware labels plus NVIDIA's device plugin for the real card.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../common
+  - device-plugin.yaml

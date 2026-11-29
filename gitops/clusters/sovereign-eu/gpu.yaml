@@ -1,0 +1,15 @@
+# The GPU stack. No-GPU path: ./platform/gpu/simulated. GPU path: change it to ./platform/gpu/nvidia
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: gpu
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./platform/gpu/simulated
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
