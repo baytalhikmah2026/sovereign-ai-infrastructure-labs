@@ -1,0 +1,29 @@
+# Keep the average GPU utilization of the gpu-worker Pods near 50%, with 1 to 3 workers
+# (3 is the training team's GPU budget, Lab 26).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: gpu-worker
+  namespace: ai-training
+spec:
+  scaleTargetRef:
+    name: gpu-worker
+  pollingInterval: 15
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          # Wait 1 minute of calm before removing workers (the default is 5 minutes)
+          stabilizationWindowSeconds: 60
+  triggers:
+    - type: prometheus
+      # The query is already an average per worker, so compare it as a plain value:
+      # desired workers = current workers x (value / threshold)
+      metricType: Value
+      metadata:
+        serverAddress: http://kube-prometheus-stack-prometheus.observability.svc:9090
+        # No-GPU path (simulator, percent). GPU path: avg(DCGM_FI_DEV_GPU_UTIL_RATIO{...}) * 100
+        query: avg(DCGM_FI_DEV_GPU_UTIL{namespace="ai-training", pod=~"gpu-worker-.*"})
+        threshold: "50"

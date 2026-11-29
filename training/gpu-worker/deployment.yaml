@@ -1,0 +1,29 @@
+# A GPU worker that KEDA scales on GPU utilization (Lab 29). No replicas field: KEDA owns the count.
+# No-GPU path: the annotation sets how busy each simulated GPU looks ("5-10" = nearly idle).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-worker
+  namespace: ai-training
+spec:
+  selector:
+    matchLabels:
+      app: gpu-worker
+  template:
+    metadata:
+      labels:
+        app: gpu-worker
+      annotations:
+        run.ai/simulated-gpu-utilization: "5-10"
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: worker
+          image: docker.io/library/ubuntu:24.04
+          command: ["sleep", "infinity"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
