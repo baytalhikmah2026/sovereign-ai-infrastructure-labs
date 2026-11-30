@@ -1,0 +1,43 @@
+# Lab 44: register the fraud scorer in MLflow, then load the champion back.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: register-fraud
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: register
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet mlflow==3.18.0 onnx==1.23.2 s3fs==2026.9.0 fsspec==2026.9.0
+              python /code/register_fraud.py
+              python /code/champion.py
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: http://mlflow.platform.svc.cluster.local:5000
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+          # Training keys: read the model from Lab 41 and create the mlflow bucket
+          envFrom:
+            - secretRef:
+                name: checkpoint-s3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: registry-code

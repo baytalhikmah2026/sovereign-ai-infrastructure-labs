@@ -24,3 +24,4 @@ resources:
   - seaweedfs.yaml
   - triton.yaml
   - llama-cpp.yaml
+  - mlflow.yaml

@@ -1,0 +1,13 @@
+# kubectl apply -k training/registry: the registration Job plus a ConfigMap with its two scripts.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: registry-code
+    files:
+      - register_fraud.py
+      - champion.py
+generatorOptions:
+  disableNameSuffixHash: true

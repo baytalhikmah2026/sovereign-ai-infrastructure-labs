@@ -1,0 +1,73 @@
+# Lab 44: MLflow 3.18 tracking server and model registry for Meridian Bank.
+# Run history and the registry in SQLite on a volume; model files in s3://mlflow on SeaweedFS.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      nodeSelector:
+        sovereign.local/role: ml
+      containers:
+        - name: mlflow
+          # The "-full" image includes the S3 client library (boto3)
+          image: ghcr.io/mlflow/mlflow:v3.18.0-full
+          command:
+            - mlflow
+            - server
+            - --host
+            - 0.0.0.0
+            - --port
+            - "5000"
+            - --backend-store-uri
+            - sqlite:////mlflow/mlflow.db
+            - --artifacts-destination
+            - s3://mlflow/artifacts
+            - --serve-artifacts
+            # Names clients may use to reach the server (any other Host header is refused)
+            - --allowed-hosts
+            - mlflow.platform.svc.cluster.local:5000,mlflow.platform.svc:5000,mlflow:5000,localhost:*
+          env:
+            - name: MLFLOW_S3_ENDPOINT_URL
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+            - name: MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE
+              value: path
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          # MLflow's own S3 keys, limited to the mlflow bucket (scripts/s3-user.sh, not in Git)
+          envFrom:
+            - secretRef:
+                name: mlflow-s3
+          ports:
+            - name: http
+              containerPort: 5000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: db
+              mountPath: /mlflow
+      volumes:
+        - name: db
+          persistentVolumeClaim:
+            claimName: mlflow-db

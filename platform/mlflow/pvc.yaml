@@ -1,0 +1,12 @@
+# Lab 44: MLflow's own small database (SQLite) lives on this volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mlflow-db
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
