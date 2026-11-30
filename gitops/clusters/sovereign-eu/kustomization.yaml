@@ -39,3 +39,4 @@ resources:
   - validator.yaml
   - privacy.yaml
   - kyverno.yaml
+  - seaweedfs-ha.yaml
