@@ -1,0 +1,46 @@
+# Lab 47: Envoy, a smart traffic director in front of our model servers.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: envoy
+  labels:
+    app: envoy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: envoy
+  template:
+    metadata:
+      labels:
+        app: envoy
+    spec:
+      containers:
+        - name: envoy
+          image: docker.io/envoyproxy/envoy:v1.40.2
+          args:
+            - --config-path
+            - /etc/envoy/envoy.yaml
+          ports:
+            - name: llama
+              containerPort: 8080
+            - name: admin
+              containerPort: 9901
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: admin
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/envoy
+      volumes:
+        - name: config
+          configMap:
+            name: envoy-config

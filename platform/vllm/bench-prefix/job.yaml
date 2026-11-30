@@ -1,0 +1,63 @@
+# Lab 47: load test with shared prompt beginnings, to see what prefix caching saves.
+# 32 requests built from 4 different 512-token beginnings, each with its own 64-token ending.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-bench-prefix
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        sovereign.local/role: ml
+      containers:
+        - name: bench
+          image: docker.io/vllm/vllm-openai-cpu:v0.34.0
+          command:
+            - vllm
+            - bench
+            - serve
+            - --backend
+            - openai
+            - --base-url
+            - http://vllm.ai-serving.svc.cluster.local:8000
+            - --endpoint
+            - /v1/completions
+            - --model
+            - qwen3-0.6b
+            - --tokenizer
+            - Qwen/Qwen3-0.6B
+            - --dataset-name
+            - prefix_repetition
+            - --prefix-repetition-prefix-len
+            - "512"
+            - --prefix-repetition-suffix-len
+            - "64"
+            - --prefix-repetition-num-prefixes
+            - "4"
+            - --prefix-repetition-output-len
+            - "32"
+            - --num-prompts
+            - "32"
+            - --max-concurrency
+            - "4"
+          env:
+            - name: HF_HOME
+              value: /models/huggingface
+            - name: HF_HUB_OFFLINE
+              value: "1"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /models
+              readOnly: true
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: model-cache

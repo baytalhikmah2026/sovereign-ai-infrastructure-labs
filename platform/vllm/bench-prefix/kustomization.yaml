@@ -1,0 +1,6 @@
+# kubectl apply -k platform/vllm/bench-prefix (not part of Flux: a benchmark runs when we ask for it)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-serving
+resources:
+  - job.yaml

@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-serving
+resources:
+  - deployment.yaml
+  - service.yaml
+# A new ConfigMap name on every change to envoy.yaml restarts Envoy with the new settings
+configMapGenerator:
+  - name: envoy-config
+    files:
+      - envoy.yaml

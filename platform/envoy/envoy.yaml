@@ -1,0 +1,48 @@
+# Envoy v1.40.2 for Meridian Bank's model servers.
+# Lab 47: port 8080 sends each conversation (header x-session-id) to the same llama.cpp server.
+admin:
+  address:
+    socket_address: { address: 0.0.0.0, port_value: 9901 }
+static_resources:
+  listeners:
+    - name: llama_http
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8080 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: llama
+                codec_type: AUTO
+                route_config:
+                  virtual_hosts:
+                    - name: llama
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/" }
+                          route:
+                            cluster: llama_cpp
+                            timeout: 300s
+                            # Same session id -> same point on the ring -> same server
+                            hash_policy:
+                              - header: { header_name: x-session-id }
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+    - name: llama_cpp
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      lb_policy: RING_HASH
+      ring_hash_lb_config: { minimum_ring_size: 1024 }
+      load_assignment:
+        cluster_name: llama_cpp
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: llama-cpp-headless.ai-serving.svc.cluster.local
+                      port_value: 8080

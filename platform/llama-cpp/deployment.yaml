@@ -6,7 +6,8 @@ metadata:
   labels:
     app: llama-cpp
 spec:
-  replicas: 1
+  # Lab 47: two servers, one per node when there's room
+  replicas: 2
   selector:
     matchLabels:
       app: llama-cpp
@@ -15,6 +16,20 @@ spec:
       labels:
         app: llama-cpp
     spec:
+      # sovereign-02 is marked for GPU work only (Lab 25); llama.cpp may use it too
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: llama-cpp
       initContainers:
         # Fetch the model file from S3 with the serving team's read-only keys (Lab 41)
         - name: fetch-model

@@ -1,0 +1,16 @@
+# Lab 47: a "headless" Service: its DNS name returns every llama.cpp Pod address,
+# so Envoy can see each server and choose one itself.
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama-cpp-headless
+  labels:
+    app: llama-cpp
+spec:
+  clusterIP: None
+  selector:
+    app: llama-cpp
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
