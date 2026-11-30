@@ -31,3 +31,4 @@ resources:
   - istio.yaml
   - spire.yaml
   - attested-inference.yaml
+  - falco.yaml
