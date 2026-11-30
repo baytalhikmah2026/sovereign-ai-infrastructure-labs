@@ -23,7 +23,8 @@ metadata:
   labels:
     app: presidio-analyzer
 spec:
-  replicas: 1
+  # Lab 68: napping (0) to make room for Milvus; set back to 1 to wake it
+  replicas: 0
   selector:
     matchLabels:
       app: presidio-analyzer

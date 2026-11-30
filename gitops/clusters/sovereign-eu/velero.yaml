@@ -1,0 +1,15 @@
+# Lab 68: Velero backups to S3 (needs the CRDs from `velero install --crds-only` and the Secret velero-s3).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: velero
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/velero
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

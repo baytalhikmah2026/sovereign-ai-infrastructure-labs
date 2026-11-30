@@ -40,3 +40,4 @@ resources:
   - privacy.yaml
   - kyverno.yaml
   - seaweedfs-ha.yaml
+  - velero.yaml

@@ -74,9 +74,9 @@ spec:
       region: us-east-1
       useVirtualHost: false
     # Small budgets: one of each, sized for our lab nodes.
-    # Lab 65: napping (0) while Presidio runs; Lab 68 sets them back to 1.
+    # Lab 65 napped them; Lab 68 wakes them again (Presidio naps instead).
     proxy:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -84,7 +84,7 @@ spec:
         limits:
           memory: 512Mi
     mixCoordinator:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -92,7 +92,7 @@ spec:
         limits:
           memory: 512Mi
     queryNode:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -100,7 +100,7 @@ spec:
         limits:
           memory: 1Gi
     dataNode:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -108,7 +108,7 @@ spec:
         limits:
           memory: 1Gi
     streamingNode:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m

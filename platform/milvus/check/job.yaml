@@ -1,0 +1,41 @@
+# Lab 68: count and search bank_docs without changing anything. kubectl apply -k platform/milvus/check
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: milvus-check
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet pymilvus==3.0.3 fastembed==0.9.1
+              exec python /code/check_docs.py
+          env:
+            - name: FASTEMBED_CACHE_PATH
+              value: /cache/fastembed
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: code
+          configMap:
+            name: milvus-check-code
+        - name: cache
+          emptyDir:
+            sizeLimit: 512Mi
