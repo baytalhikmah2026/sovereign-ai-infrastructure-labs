@@ -1,0 +1,18 @@
+# Lab 49: the DNS name returns every Triton Pod address, for Envoy and for the load test.
+apiVersion: v1
+kind: Service
+metadata:
+  name: triton-headless
+  labels:
+    app: triton
+spec:
+  clusterIP: None
+  selector:
+    app: triton
+  ports:
+    - name: grpc
+      port: 8001
+      targetPort: grpc
+    - name: metrics
+      port: 8002
+      targetPort: metrics

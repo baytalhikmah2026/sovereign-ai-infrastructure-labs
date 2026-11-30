@@ -6,7 +6,8 @@ metadata:
   labels:
     app: triton
 spec:
-  replicas: 1
+  # Lab 49: two servers share the fraud-scoring calls (both on sovereign-01, where the big image is)
+  replicas: 2
   selector:
     matchLabels:
       app: triton

@@ -11,6 +11,9 @@ spec:
     - name: llama
       port: 8080
       targetPort: llama
+    - name: triton-grpc
+      port: 9000
+      targetPort: triton-grpc
     - name: admin
       port: 9901
       targetPort: admin

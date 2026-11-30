@@ -1,0 +1,33 @@
+# Lab 49: 2 x 200 fraud-scoring calls over gRPC, first through the Service, then through Envoy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: triton-grpc-load
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet "tritonclient[grpc]==2.75.0"
+              python /code/load_test.py
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: triton-load-code

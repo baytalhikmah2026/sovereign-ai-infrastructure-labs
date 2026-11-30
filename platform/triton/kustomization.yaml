@@ -4,3 +4,4 @@ namespace: ai-serving
 resources:
   - deployment.yaml
   - service.yaml
+  - headless-service.yaml

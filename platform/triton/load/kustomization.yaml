@@ -1,0 +1,12 @@
+# kubectl apply -k platform/triton/load (not part of Flux: a load test runs when we ask for it)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-serving
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: triton-load-code
+    files:
+      - load_test.py
+generatorOptions:
+  disableNameSuffixHash: true

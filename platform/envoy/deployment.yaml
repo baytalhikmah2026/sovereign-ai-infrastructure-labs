@@ -24,6 +24,8 @@ spec:
           ports:
             - name: llama
               containerPort: 8080
+            - name: triton-grpc
+              containerPort: 9000
             - name: admin
               containerPort: 9901
           resources:
