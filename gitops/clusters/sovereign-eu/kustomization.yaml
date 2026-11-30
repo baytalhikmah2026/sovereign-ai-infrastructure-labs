@@ -30,3 +30,4 @@ resources:
   - argo-rollouts.yaml
   - istio.yaml
   - spire.yaml
+  - attested-inference.yaml

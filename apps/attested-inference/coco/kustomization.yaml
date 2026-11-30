@@ -1,0 +1,11 @@
+# Runtime path (x86_64 + /dev/kvm, Lab 53 step 8): the same service inside a confidential VM.
+# The guest's own attestation agent proves the VM, and its Confidential Data Hub hands the key over.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../
+patches:
+  - path: runtime-patch.yaml
+    target:
+      kind: Deployment
+      name: attested-inference

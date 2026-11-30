@@ -1,0 +1,28 @@
+# Made by scripts/coco/initdata.sh from initdata.toml (where the guest finds the key broker).
+- op: add
+  path: /spec/template/metadata/annotations
+  value:
+    io.katacontainers.config.hypervisor.cc_init_data: H4sIAAAAAAAAA6WOsQ6DMAxE93wF8sJUQ9UOCKlfUiFkTEoQIa4Sw/c3Gdu1472T3t1pY1olVI8KWrxiC4b8InFVtxeWHN26O5jnTEqDASJU2T3krq5r81TZbBhZwmtd0vCTcZsyO6IvJqf67psmI2RhuagNFBTTycj+SGojemHyfdd2+UWxA8/ue26beDCBdluMzGPO8MfAB7Fd/iH9AAAA
+- op: add
+  path: /spec/template/spec/runtimeClassName
+  value: kata-qemu-coco-dev
+- op: add
+  path: /spec/template/spec/nodeSelector
+  value:
+    kubernetes.io/hostname: sovereign-01
+- op: replace
+  path: /spec/template/spec/initContainers
+  value:
+    - name: attest
+      image: docker.io/library/python:3.12-slim
+      command:
+        - python
+        - -c
+        - |
+          import hashlib, urllib.request
+          key = urllib.request.urlopen("http://127.0.0.1:8006/cdh/resource/default/model-key/1", timeout=60).read()
+          open("/keys/model.key", "wb").write(key)
+          print("model key received:", hashlib.sha256(key).hexdigest()[:16])
+      volumeMounts:
+        - name: keys
+          mountPath: /keys

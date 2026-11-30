@@ -1,0 +1,111 @@
+# Lab 55: fraud scoring that starts only after the Pod's attestation released its model key.
+# Broker path: the sample attester, through kbs-client in an init container.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: attested-inference
+  labels:
+    app: attested-inference
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: attested-inference
+  template:
+    metadata:
+      labels:
+        app: attested-inference
+        # A confidential Pod keeps its own boundary: no mesh sidecar inside it
+        sidecar.istio.io/inject: "false"
+    spec:
+      initContainers:
+        # 1. Download Trustee's client for this CPU type into a shared folder
+        - name: get-kbs-client
+          image: ghcr.io/oras-project/oras:v1.3.0
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              # The client builds tested with this course, pinned by digest
+              case "$(uname -m)" in
+                x86_64)  D=sha256:f2f437c37a1d4baf74eaf3b109dda838e4f21ed5b8a833c19a5b02f64fe6c13d ;;
+                aarch64) D=sha256:7852010aa440a54a9fff964a6ce76170b5b5c04560656fba1b5a7fd6f0bf9974 ;;
+                *) echo "no kbs-client build for $(uname -m)"; exit 1 ;;
+              esac
+              oras pull "ghcr.io/confidential-containers/staged-images/kbs-client@$D" -o /tools
+              chmod +x /tools/kbs-client
+          volumeMounts:
+            - name: tools
+              mountPath: /tools
+        # 2. Attest to the key broker and receive the model key, straight into memory
+        - name: attest
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -euo pipefail
+              /tools/kbs-client --url "$KBS_URL" get-resource --path default/model-key/1 | base64 -d > /keys/model.key
+              echo "model key received: $(sha256sum /keys/model.key | cut -c1-16)"
+          env:
+            - name: KBS_URL
+              value: http://kbs.coco-tenant.svc.cluster.local:8080
+          volumeMounts:
+            - name: tools
+              mountPath: /tools
+            - name: keys
+              mountPath: /keys
+      containers:
+        - name: scorer
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec uvicorn app:app --app-dir /code --host 0.0.0.0 --port 8080
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          envFrom:
+            - secretRef:
+                name: models-s3
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+      volumes:
+        - name: tools
+          emptyDir:
+            sizeLimit: 128Mi
+        # The key lives in memory only, never on the node's disk
+        - name: keys
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: code
+          configMap:
+            name: attested-inference-code

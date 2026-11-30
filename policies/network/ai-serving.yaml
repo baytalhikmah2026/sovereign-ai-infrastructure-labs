@@ -135,3 +135,24 @@ spec:
       ports:
         - protocol: TCP
           port: 15020
+---
+# The attested scorer talks to the key broker in coco-tenant (Lab 55).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-key-broker
+  namespace: ai-serving
+spec:
+  podSelector:
+    matchLabels:
+      app: attested-inference
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: coco-tenant
+      ports:
+        - protocol: TCP
+          port: 8080

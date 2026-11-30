@@ -1,0 +1,13 @@
+version = "0.1.0"
+algorithm = "sha384"
+[data]
+"aa.toml" = '''
+[token_configs]
+[token_configs.kbs]
+url = "http://kbs.coco-tenant.svc.cluster.local:8080"
+'''
+"cdh.toml" = '''
+[kbc]
+name = "cc_kbc"
+url = "http://kbs.coco-tenant.svc.cluster.local:8080"
+'''

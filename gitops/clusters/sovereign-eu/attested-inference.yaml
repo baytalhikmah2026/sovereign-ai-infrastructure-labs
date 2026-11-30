@@ -1,0 +1,17 @@
+# Lab 55: fraud scoring that receives its model key only after attestation.
+# Runtime path (x86_64 + /dev/kvm): change the path to ./apps/attested-inference/coco
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: attested-inference
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/attested-inference
+  prune: true
+  dependsOn:
+    - name: vllm-base
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
