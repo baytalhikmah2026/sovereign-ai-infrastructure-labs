@@ -1,9 +1,10 @@
-"""Meridian Bank's agent gateway (Labs 73-74).
+"""Meridian Bank's agent gateway (Labs 73-75).
 
 One MCP host for every agent: it connects to the MCP servers listed in servers.json,
 builds one catalogue of approved tools named "<server>__<tool>", and routes each tool call
 to the server that owns it. /ask runs the native agent loop (Lab 74): model, tools, model ...
-until the model answers or the step limit is reached.
+until the model answers or the step limit is reached. Every call is checked against its
+contract in contracts.py (Lab 75), and the model gets a chance to correct bad arguments.
 """
 
 import json
@@ -13,10 +14,11 @@ import time
 from contextlib import asynccontextmanager
 
 import httpx
+from contracts import CONTRACTS
 from fastapi import FastAPI, HTTPException
 from mcp import Client
 from mcp.types import TextContent
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 VLLM_URL = os.environ.get("VLLM_URL", "http://vllm.ai-serving.svc.cluster.local:8000")
 MODEL = os.environ.get("MODEL", "qwen3-0.6b")
@@ -24,6 +26,8 @@ SERVERS_FILE = os.environ.get("SERVERS_FILE", "/config/servers.json")
 SEP = "__"
 # Most model rounds one question may take (Lab 74); a loop must always be able to stop
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "5"))
+# How many times one question may send arguments that break a contract (Lab 75)
+MAX_CORRECTIONS = int(os.environ.get("MAX_CORRECTIONS", "2"))
 SYSTEM_PROMPT = (
     "You are Meridian Bank's assistant. Use the tools to look up facts; never invent account "
     "data, rates or fees. Answer briefly and mention the numbers you used."
@@ -83,21 +87,64 @@ class Question(BaseModel):
     max_steps: int = Field(MAX_STEPS, ge=1, le=MAX_STEPS)
 
 
+def explain(error: ValidationError) -> str:
+    """Turn Pydantic's findings into one short message a model can act on."""
+    return "; ".join(
+        f"{'.'.join(str(part) for part in e['loc']) or 'arguments'}: {e['msg']} (you sent {e.get('input')!r})"
+        for e in error.errors()
+    )
+
+
 async def call_tool(name: str, arguments: dict) -> dict:
-    """Route one tool call to the server that owns it (the security check comes first)."""
+    """Route one tool call to the server that owns it, with the security and contract checks first."""
     entry = catalogue.get(name)
     if entry is None:
         log.warning("AUDIT refused tool=%s (not in the catalogue)", name)
         raise HTTPException(403, f"Tool {name} is not approved for agents.")
+    if name not in CONTRACTS:
+        log.warning("AUDIT refused tool=%s (no contract)", name)
+        raise HTTPException(403, f"Tool {name} has no contract, so it is never called.")
+    arguments_contract, output_contract = CONTRACTS[name]
+    try:
+        arguments_contract.model_validate(arguments)
+    except ValidationError as error:
+        log.info("AUDIT rejected-arguments tool=%s %s", name, explain(error))
+        return {
+            "tool": name,
+            "server": entry["server"],
+            "is_error": True,
+            "rejected": "arguments",
+            "result": f"Your arguments for {name} were rejected: {explain(error)}. Fix them and call the tool again.",
+        }
     log.info("AUDIT call tool=%s arguments=%s", name, json.dumps(arguments))
-    async with Client(entry["url"]) as client:
-        result = await client.call_tool(entry["tool"], arguments)
+    try:
+        async with Client(entry["url"]) as client:
+            result = await client.call_tool(entry["tool"], arguments)
+    except Exception as error:
+        # A tool server that's down becomes an error the model can read, not a crash
+        log.warning("tool server for %s did not answer: %s", name, error)
+        return {"tool": name, "server": entry["server"], "is_error": True, "rejected": None,
+                "result": "The tool server did not answer."}
     text = " ".join(b.text for b in result.content if isinstance(b, TextContent))
+    if result.is_error:
+        return {"tool": name, "server": entry["server"], "is_error": True, "rejected": None, "result": text}
+    try:
+        output_contract.model_validate(result.structured_content)
+    except ValidationError as error:
+        log.warning("AUDIT contract-violation tool=%s %s", name, explain(error))
+        return {
+            "tool": name,
+            "server": entry["server"],
+            "is_error": True,
+            "rejected": "output",
+            "result": f"The answer of {name} did not match its contract and was withheld.",
+        }
     return {
         "tool": name,
         "server": entry["server"],
-        "is_error": result.is_error,
-        "result": result.structured_content if result.structured_content is not None else text,
+        "is_error": False,
+        "rejected": None,
+        "result": result.structured_content,
     }
 
 
@@ -157,6 +204,7 @@ async def run_agent(question: str, max_steps: int) -> dict:
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": question}]
     tools = openai_tools()
     trace = []
+    corrections = 0
     for step in range(1, max_steps + 1):
         reply = await chat(messages, tools)
         tool_calls = reply.get("tool_calls") or []
@@ -178,8 +226,27 @@ async def run_agent(question: str, max_steps: int) -> dict:
                 arguments, outcome = {}, {"is_error": True, "result": "The arguments were not valid JSON."}
             except HTTPException as refused:
                 outcome = {"is_error": True, "result": refused.detail}
-            trace.append({"step": step, "tool": name, "arguments": arguments, "is_error": outcome["is_error"]})
+            trace.append(
+                {
+                    "step": step,
+                    "tool": name,
+                    "arguments": arguments,
+                    "is_error": outcome["is_error"],
+                    "rejected": outcome.get("rejected"),
+                }
+            )
             messages.append({"role": "tool", "tool_call_id": tool_call["id"], "content": json.dumps(outcome["result"])})
+            # Self-correction: a rejected call goes back to the model, but only a few times
+            if outcome.get("rejected") == "arguments":
+                corrections += 1
+                if corrections > MAX_CORRECTIONS:
+                    return {
+                        "answer": "I could not form a valid request for the tools, so I stopped.",
+                        "steps": step,
+                        "seconds": round(time.perf_counter() - started, 1),
+                        "trace": trace,
+                        "stopped": True,
+                    }
     return {
         "answer": f"I ran out of steps (limit {max_steps}) before finishing.",
         "steps": max_steps,

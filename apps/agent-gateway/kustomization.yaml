@@ -8,6 +8,7 @@ configMapGenerator:
   - name: agent-gateway-code
     files:
       - app.py
+      - contracts.py
       - requirements.txt
   # Which MCP servers the gateway uses, and which of their tools agents may call
   - name: agent-gateway-config
