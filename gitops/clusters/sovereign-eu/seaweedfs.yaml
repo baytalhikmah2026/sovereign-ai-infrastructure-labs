@@ -1,0 +1,17 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: seaweedfs
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./platform/seaweedfs
+  prune: true
+  wait: true
+  timeout: 10m
+  # ai-data comes from the data lake (Lab 7)
+  dependsOn:
+    - name: data-lake
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

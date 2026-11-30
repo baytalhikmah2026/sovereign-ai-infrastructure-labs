@@ -21,3 +21,4 @@ resources:
   - multus.yaml
   - trainer.yaml
   - volcano.yaml
+  - seaweedfs.yaml

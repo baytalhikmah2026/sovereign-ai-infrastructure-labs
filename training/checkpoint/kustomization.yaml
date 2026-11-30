@@ -1,0 +1,12 @@
+# kubectl apply -k training/checkpoint: the training Job plus a ConfigMap holding the script.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: ckpt-code
+    files:
+      - train_ckpt.py
+generatorOptions:
+  disableNameSuffixHash: true

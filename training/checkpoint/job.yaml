@@ -1,0 +1,44 @@
+# Lab 39: training that saves checkpoints to SeaweedFS S3 and resumes if its Pod is lost.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ckpt-train
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: train
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              python /code/train_ckpt.py
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+          # AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for the S3 storage
+          envFrom:
+            - secretRef:
+                name: checkpoint-s3
+          resources:
+            requests:
+              cpu: 500m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: ckpt-code

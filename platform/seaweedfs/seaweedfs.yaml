@@ -1,0 +1,51 @@
+# SeaweedFS 4.55 in all-in-one mode: Meridian Bank's own S3-compatible storage in ai-data.
+# The S3 users and keys come from the Secret seaweedfs-s3-config, created by hand (not in Git).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: seaweedfs
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://seaweedfs.github.io/seaweedfs/helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: seaweedfs
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: seaweedfs
+  targetNamespace: ai-data
+  chart:
+    spec:
+      chart: seaweedfs
+      version: "4.55.0"
+      sourceRef:
+        kind: HelmRepository
+        name: seaweedfs
+  values:
+    # One Pod runs every part (master, volume, filer, S3) instead of one Pod each
+    master:
+      enabled: false
+    volume:
+      enabled: false
+    filer:
+      enabled: false
+    allInOne:
+      enabled: true
+      s3:
+        enabled: true
+        enableAuth: true
+        existingConfigSecret: seaweedfs-s3-config
+      data:
+        type: persistentVolumeClaim
+        size: 5Gi
+        storageClass: local-path
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
