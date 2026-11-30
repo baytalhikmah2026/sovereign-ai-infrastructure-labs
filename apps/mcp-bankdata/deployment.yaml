@@ -1,0 +1,63 @@
+# Lab 72: the bankdata MCP server in ai-agents, over Streamable HTTP on port 8000 (/mcp).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-bankdata
+  labels:
+    app: mcp-bankdata
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-bankdata
+  template:
+    metadata:
+      labels:
+        app: mcp-bankdata
+    spec:
+      # The server needs no access to the Kubernetes API
+      automountServiceAccountToken: false
+      containers:
+        - name: mcp-bankdata
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              python /code/seed.py /data/bank.db
+              exec python /code/server.py
+          env:
+            - name: BANK_DB
+              value: /data/bank.db
+          ports:
+            - name: mcp
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          startupProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: code
+          configMap:
+            name: mcp-bankdata-code
+        # The demo database is rebuilt from seed.py at every start
+        - name: data
+          emptyDir: {}

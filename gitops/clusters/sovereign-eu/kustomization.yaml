@@ -43,3 +43,4 @@ resources:
   - velero.yaml
   - seaweedfs-us.yaml
   - residency.yaml
+  - mcp-bankdata.yaml
