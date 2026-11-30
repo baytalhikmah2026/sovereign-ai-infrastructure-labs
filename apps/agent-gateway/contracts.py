@@ -47,6 +47,10 @@ class TransferFeeArgs(Strict):
     destination: Literal["eu", "international"]
 
 
+class RunJavascriptArgs(Strict):
+    code: str = Field(min_length=1, max_length=8000)
+
+
 # What the servers must give back
 class AccountOut(Strict):
     account_id: AccountId
@@ -89,10 +93,17 @@ class TransferFeeOut(Strict):
     total: Money
 
 
+class RunResultOut(Strict):
+    ok: bool
+    output: str = Field(max_length=4000)
+    error: str = Field(max_length=4000)
+
+
 CONTRACTS: dict[str, tuple[type[BaseModel], type[BaseModel]]] = {
     "bankdata__get_account": (GetAccountArgs, AccountOut),
     "bankdata__list_accounts": (ListAccountsArgs, AccountListOut),
     "bankdata__search_policies": (SearchPoliciesArgs, PolicySearchOut),
     "rates__convert": (ConvertArgs, ConversionOut),
     "rates__transfer_fee": (TransferFeeArgs, TransferFeeOut),
+    "sandbox__run_javascript": (RunJavascriptArgs, RunResultOut),
 }

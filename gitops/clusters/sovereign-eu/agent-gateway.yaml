@@ -11,6 +11,7 @@ spec:
   dependsOn:
     - name: mcp-bankdata
     - name: mcp-rates
+    - name: mcp-sandbox
   sourceRef:
     kind: GitRepository
     name: sovereign-ai

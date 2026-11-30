@@ -46,3 +46,4 @@ resources:
   - mcp-bankdata.yaml
   - mcp-rates.yaml
   - agent-gateway.yaml
+  - mcp-sandbox.yaml

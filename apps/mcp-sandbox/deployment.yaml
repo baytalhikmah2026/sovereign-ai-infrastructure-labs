@@ -1,0 +1,112 @@
+# Lab 77: the code sandbox MCP server in ai-agents, locked down at every layer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-sandbox
+  labels:
+    app: mcp-sandbox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-sandbox
+  template:
+    metadata:
+      labels:
+        app: mcp-sandbox
+    spec:
+      automountServiceAccountToken: false
+      # Every container runs as an ordinary user, never root
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Copy the Deno program out of the official image
+        - name: get-deno
+          image: docker.io/denoland/deno:2.9.8
+          command: ["sh", "-c", "cp \"$(command -v deno)\" /sandbox-bin/deno"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: sandbox-bin
+              mountPath: /sandbox-bin
+        # Install the MCP SDK into a shared folder, so the main container needs nothing else
+        - name: install-deps
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command: ["pip", "install", "--no-cache-dir", "--quiet", "--target", "/deps", "-r", "/code/requirements.txt"]
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: deps
+              mountPath: /deps
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: mcp-sandbox
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command: ["python", "/code/server.py"]
+          env:
+            - name: PYTHONPATH
+              value: /deps
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: DENO
+              value: /sandbox-bin/deno
+          ports:
+            - name: mcp
+              containerPort: 8000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          startupProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: deps
+              mountPath: /deps
+              readOnly: true
+            - name: sandbox-bin
+              mountPath: /sandbox-bin
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: code
+          configMap:
+            name: mcp-sandbox-code
+        - name: deps
+          emptyDir: {}
+        - name: sandbox-bin
+          emptyDir: {}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
