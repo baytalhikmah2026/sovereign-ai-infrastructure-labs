@@ -1,0 +1,60 @@
+# Lab 42: load test for the model server with vLLM's own benchmark tool.
+# 24 requests, at most 8 at the same time, each with a 256-token prompt and a 64-token answer.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vllm-bench
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        sovereign.local/role: ml
+      containers:
+        - name: bench
+          image: docker.io/vllm/vllm-openai-cpu:v0.34.0
+          command:
+            - vllm
+            - bench
+            - serve
+            - --backend
+            - openai
+            - --base-url
+            - http://vllm.ai-serving.svc.cluster.local:8000
+            - --endpoint
+            - /v1/completions
+            - --model
+            - qwen3-0.6b
+            - --tokenizer
+            - Qwen/Qwen3-0.6B
+            - --dataset-name
+            - random
+            - --random-input-len
+            - "256"
+            - --random-output-len
+            - "64"
+            - --num-prompts
+            - "24"
+            - --max-concurrency
+            - "8"
+          env:
+            # The tokenizer files are already in the model cache: no download needed
+            - name: HF_HOME
+              value: /models/huggingface
+            - name: HF_HUB_OFFLINE
+              value: "1"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /models
+              readOnly: true
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: model-cache

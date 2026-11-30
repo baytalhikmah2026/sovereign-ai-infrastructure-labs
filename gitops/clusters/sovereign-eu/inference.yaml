@@ -9,7 +9,7 @@ spec:
   url: oci://zot.platform.svc.cluster.local:5000/charts/inference
   insecure: true
   ref:
-    semver: "0.2.x"
+    semver: "0.3.x"
   layerSelector:
     mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
     operation: copy
@@ -30,6 +30,9 @@ spec:
   values:
     model:
       maxModelLen: 4096
+    # Up to 16 conversations at once: measured against 2 with vllm bench (Lab 42)
+    engine:
+      maxNumSeqs: 16
     # The front door is now the Traefik IngressRoute in platform/api-gateway (Lab 16)
     ingress:
       enabled: false

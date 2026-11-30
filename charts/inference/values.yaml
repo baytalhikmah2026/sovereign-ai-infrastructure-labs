@@ -14,6 +14,19 @@ model:
 # Short-term memory (KV cache) for the model, in GiB
 kvCacheGiB: 1
 
+# How the engine schedules work (Lab 42)
+engine:
+  # Most conversations served at the same time (continuous batching)
+  maxNumSeqs: 16
+  # Most prompt and answer tokens processed in one engine step
+  maxNumBatchedTokens: 2048
+  # Reuse the KV cache of prompt beginnings seen before (Lab 47)
+  enablePrefixCaching: true
+  # Speculative decoding settings, for example {method: ngram, ...} (Lab 48); empty = off
+  speculativeConfig: {}
+  # Any other vllm serve options, one list item per word
+  extraArgs: []
+
 # The model weights live on an existing volume, so upgrades never download them again
 modelCache:
   existingClaim: model-cache

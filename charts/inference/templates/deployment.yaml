@@ -45,6 +45,20 @@ spec:
             - 0.0.0.0
             - --port
             - "8000"
+            - --max-num-seqs
+            - {{ .Values.engine.maxNumSeqs | quote }}
+            - --max-num-batched-tokens
+            - {{ .Values.engine.maxNumBatchedTokens | quote }}
+            {{- if not .Values.engine.enablePrefixCaching }}
+            - --no-enable-prefix-caching
+            {{- end }}
+            {{- with .Values.engine.speculativeConfig }}
+            - --speculative-config
+            - {{ toJson . | quote }}
+            {{- end }}
+            {{- range .Values.engine.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
           env:
             - name: HF_HOME
               value: /models/huggingface
