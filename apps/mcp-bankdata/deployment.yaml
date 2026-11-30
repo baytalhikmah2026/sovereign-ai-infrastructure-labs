@@ -6,7 +6,8 @@ metadata:
   labels:
     app: mcp-bankdata
 spec:
-  replicas: 1
+  # Lab 80: two stateless copies behind one Service (MCP over HTTP load-balances like any web service)
+  replicas: 2
   selector:
     matchLabels:
       app: mcp-bankdata

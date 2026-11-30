@@ -6,7 +6,8 @@ metadata:
   labels:
     app: agent-gateway
 spec:
-  replicas: 1
+  # Lab 80: two copies share the load; sessions and budgets live in Redis, so either can answer
+  replicas: 2
   selector:
     matchLabels:
       app: agent-gateway

@@ -1,0 +1,43 @@
+# Lab 80: one swarm run against the agent gateway. Delete the Job to run it again.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: swarm-run
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: swarm
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: supervisor
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet httpx==0.29.0
+              exec python /code/supervisor.py
+          env:
+            - name: REQUESTS
+              value: "40"
+            - name: CONCURRENCY
+              value: "8"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: swarm-code
