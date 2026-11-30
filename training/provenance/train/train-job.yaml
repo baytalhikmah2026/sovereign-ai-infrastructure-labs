@@ -1,0 +1,83 @@
+# Lab 66: a training Job that declares its dataset and the dataset's approved Merkle root.
+# Kyverno checks the root at the door; the init container checks the data itself.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: train-credit
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        provenance.meridian.bank/dataset: credit-v1
+      annotations:
+        provenance.meridian.bank/root: f2e0250c595ac7be8fc6cf03b6d8546460f8365c67d7fbe2e7c9ac467abc15c6
+    spec:
+      restartPolicy: Never
+      initContainers:
+        # Re-hash the data in S3; stop here if it no longer matches the approved root
+        - name: verify-dataset
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              exec python /code/merkle.py verify "$DATASET_ROOT"
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: DATASET_ROOT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['provenance.meridian.bank/root']
+          envFrom:
+            - secretRef:
+                name: datasets-s3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      containers:
+        - name: train
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              exec python /code/train.py
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: DATASET_ROOT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['provenance.meridian.bank/root']
+          envFrom:
+            - secretRef:
+                name: datasets-s3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: provenance-code

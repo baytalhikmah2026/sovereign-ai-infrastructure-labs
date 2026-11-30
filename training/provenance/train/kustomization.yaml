@@ -1,0 +1,6 @@
+# kubectl apply -k training/provenance/train: the training Job (uses the provenance-code ConfigMap).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - train-job.yaml

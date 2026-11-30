@@ -1,0 +1,44 @@
+# Lab 66: build the credit-v1 dataset in S3 and print its Merkle manifest. kubectl apply -k training/provenance
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build-dataset
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: build
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              exec python /code/merkle.py "$MODE"
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            # build (default) or tamper (Break It)
+            - name: MODE
+              value: build
+          envFrom:
+            - secretRef:
+                name: datasets-s3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: provenance-code

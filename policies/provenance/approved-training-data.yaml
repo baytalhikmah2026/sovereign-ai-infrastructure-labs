@@ -1,0 +1,39 @@
+# Lab 66: a training Job in ai-training that declares a dataset may only use an approved dataset root.
+# Approving a dataset = adding its signed Merkle root to approvedRoots (a reviewed Git change).
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: approved-training-data
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: ai-training
+    resourceRules:
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs"]
+  # Only Jobs whose Pods say which dataset they train on
+  matchConditions:
+    - name: declares-a-dataset
+      expression: >-
+        has(object.spec.template.metadata.labels) &&
+        'provenance.meridian.bank/dataset' in object.spec.template.metadata.labels
+  variables:
+    - name: approvedRoots
+      expression: >-
+        [
+          'f2e0250c595ac7be8fc6cf03b6d8546460f8365c67d7fbe2e7c9ac467abc15c6'
+        ]
+    - name: root
+      expression: >-
+        has(object.spec.template.metadata.annotations) &&
+        'provenance.meridian.bank/root' in object.spec.template.metadata.annotations
+        ? object.spec.template.metadata.annotations['provenance.meridian.bank/root'] : ''
+  validations:
+    - expression: variables.root in variables.approvedRoots
+      messageExpression: >-
+        'training data root "' + variables.root + '" is not on the approved list'

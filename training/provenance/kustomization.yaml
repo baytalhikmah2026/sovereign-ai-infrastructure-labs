@@ -1,0 +1,13 @@
+# kubectl apply -k training/provenance: the provenance code (ConfigMap) and the dataset build Job (not in Flux).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - build-job.yaml
+configMapGenerator:
+  - name: provenance-code
+    files:
+      - merkle.py
+      - train.py
+generatorOptions:
+  disableNameSuffixHash: true

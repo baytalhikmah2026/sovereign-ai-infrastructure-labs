@@ -38,3 +38,4 @@ resources:
   - ingest.yaml
   - validator.yaml
   - privacy.yaml
+  - kyverno.yaml

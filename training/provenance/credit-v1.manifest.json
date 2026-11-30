@@ -1,0 +1,47 @@
+{
+  "dataset": "credit-v1",
+  "algorithm": "sha256 merkle (leaf = name + content, files sorted by name)",
+  "files": [
+    {
+      "path": "part-00.csv",
+      "bytes": 6824,
+      "sha256": "1d8ecacea92cfe2264f666ea7a486b91197f6300f248f9ba23d1fd911a46551b"
+    },
+    {
+      "path": "part-01.csv",
+      "bytes": 6790,
+      "sha256": "47bb9a658337f8e75ad2fa42781d71f22579ca470b98aeb8c538f3974118c39d"
+    },
+    {
+      "path": "part-02.csv",
+      "bytes": 6793,
+      "sha256": "ae6a50030ebf7416793c65f0b5f70849b61ee060167b8e57ff31702412f9a52f"
+    },
+    {
+      "path": "part-03.csv",
+      "bytes": 6813,
+      "sha256": "3dc1a1a2223558744bdef8150afddf3ca9729d7cc1fb683d7f50fb415b95197f"
+    },
+    {
+      "path": "part-04.csv",
+      "bytes": 6800,
+      "sha256": "c893e5da3fc4232013786701d62cc8973fcb7b4250028f7e04dc0748f4644f4e"
+    },
+    {
+      "path": "part-05.csv",
+      "bytes": 6798,
+      "sha256": "0e18056c2c1b42498d72e534f21e8b2589c61d740aa0d30cecf709be330c52f6"
+    },
+    {
+      "path": "part-06.csv",
+      "bytes": 6800,
+      "sha256": "9db709fb79557644633c5f569818dac5f17137ffa2617d78e70eb00105a6d66f"
+    },
+    {
+      "path": "part-07.csv",
+      "bytes": 6802,
+      "sha256": "e68413f01c76a4b9327107723646bb9489d889a686ba129a3eec7da111377844"
+    }
+  ],
+  "root": "f2e0250c595ac7be8fc6cf03b6d8546460f8365c67d7fbe2e7c9ac467abc15c6"
+}
