@@ -1,25 +1,29 @@
-"""Meridian Bank's agent gateway (Lab 73).
+"""Meridian Bank's agent gateway (Labs 73-74).
 
 One MCP host for every agent: it connects to the MCP servers listed in servers.json,
 builds one catalogue of approved tools named "<server>__<tool>", and routes each tool call
-to the server that owns it. /ask lets the model pick a tool for a question.
+to the server that owns it. /ask runs the native agent loop (Lab 74): model, tools, model ...
+until the model answers or the step limit is reached.
 """
 
 import json
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException
 from mcp import Client
 from mcp.types import TextContent
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 VLLM_URL = os.environ.get("VLLM_URL", "http://vllm.ai-serving.svc.cluster.local:8000")
 MODEL = os.environ.get("MODEL", "qwen3-0.6b")
 SERVERS_FILE = os.environ.get("SERVERS_FILE", "/config/servers.json")
 SEP = "__"
+# Most model rounds one question may take (Lab 74); a loop must always be able to stop
+MAX_STEPS = int(os.environ.get("MAX_STEPS", "5"))
 SYSTEM_PROMPT = (
     "You are Meridian Bank's assistant. Use the tools to look up facts; never invent account "
     "data, rates or fees. Answer briefly and mention the numbers you used."
@@ -76,6 +80,7 @@ class ToolCall(BaseModel):
 
 class Question(BaseModel):
     question: str
+    max_steps: int = Field(MAX_STEPS, ge=1, le=MAX_STEPS)
 
 
 async def call_tool(name: str, arguments: dict) -> dict:
@@ -146,22 +151,44 @@ async def call(request: ToolCall):
     return await call_tool(request.tool, request.arguments)
 
 
+async def run_agent(question: str, max_steps: int) -> dict:
+    """The native agent loop (Lab 74): every step is visible in the trace, nothing is hidden."""
+    started = time.perf_counter()
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": question}]
+    tools = openai_tools()
+    trace = []
+    for step in range(1, max_steps + 1):
+        reply = await chat(messages, tools)
+        tool_calls = reply.get("tool_calls") or []
+        if not tool_calls:
+            # No more tools wanted: this is the final answer
+            return {
+                "answer": reply.get("content"),
+                "steps": step,
+                "seconds": round(time.perf_counter() - started, 1),
+                "trace": trace,
+            }
+        messages.append({"role": "assistant", "content": reply.get("content") or "", "tool_calls": tool_calls})
+        for tool_call in tool_calls:
+            name = tool_call["function"]["name"]
+            try:
+                arguments = json.loads(tool_call["function"]["arguments"] or "{}")
+                outcome = await call_tool(name, arguments)
+            except json.JSONDecodeError:
+                arguments, outcome = {}, {"is_error": True, "result": "The arguments were not valid JSON."}
+            except HTTPException as refused:
+                outcome = {"is_error": True, "result": refused.detail}
+            trace.append({"step": step, "tool": name, "arguments": arguments, "is_error": outcome["is_error"]})
+            messages.append({"role": "tool", "tool_call_id": tool_call["id"], "content": json.dumps(outcome["result"])})
+    return {
+        "answer": f"I ran out of steps (limit {max_steps}) before finishing.",
+        "steps": max_steps,
+        "seconds": round(time.perf_counter() - started, 1),
+        "trace": trace,
+        "stopped": True,
+    }
+
+
 @app.post("/ask")
 async def ask(request: Question):
-    """One round: the model may pick tools, the gateway runs them, the model writes the answer."""
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": request.question}]
-    reply = await chat(messages, openai_tools())
-    used = []
-    if reply.get("tool_calls"):
-        messages.append({"role": "assistant", "content": reply.get("content") or "", "tool_calls": reply["tool_calls"]})
-        for tool_call in reply["tool_calls"]:
-            name = tool_call["function"]["name"]
-            arguments = json.loads(tool_call["function"]["arguments"] or "{}")
-            try:
-                outcome = await call_tool(name, arguments)
-            except HTTPException as refused:
-                outcome = {"tool": name, "is_error": True, "result": refused.detail}
-            used.append({"tool": name, "arguments": arguments, "is_error": outcome["is_error"]})
-            messages.append({"role": "tool", "tool_call_id": tool_call["id"], "content": json.dumps(outcome["result"])})
-        reply = await chat(messages, None)
-    return {"answer": reply.get("content"), "tool_calls": used}
+    return await run_agent(request.question, request.max_steps)
