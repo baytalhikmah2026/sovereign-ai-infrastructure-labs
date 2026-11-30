@@ -1,0 +1,15 @@
+# Lab 50: during a blue/green switch, this Service reaches only the new (green) version.
+# Argo Rollouts adds the version label to its selector by itself.
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama-cpp-preview
+  labels:
+    app: llama-cpp
+spec:
+  selector:
+    app: llama-cpp
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

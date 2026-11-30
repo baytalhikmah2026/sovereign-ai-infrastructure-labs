@@ -1,13 +1,27 @@
 # Lab 43: a small, quantized copy of Qwen3-0.6B served by llama.cpp on the CPU.
-apiVersion: apps/v1
-kind: Deployment
+# Lab 50: an Argo Rollout, so a new version goes live blue/green, after a check.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: llama-cpp
   labels:
     app: llama-cpp
 spec:
-  # Lab 47: two servers, one per node when there's room
-  replicas: 2
+  # One server: during a switch, the old (blue) and new (green) versions run side by side
+  replicas: 1
+  strategy:
+    blueGreen:
+      # Envoy reaches the live version through this Service (Lab 47)
+      activeService: llama-cpp-headless
+      # The new version waits here until it's promoted
+      previewService: llama-cpp-preview
+      prePromotionAnalysis:
+        templates:
+          - templateName: llama-smoke
+      # A person gives the final "go"
+      autoPromotionEnabled: false
+      # Keep the old version 30 s after the switch, for connections still in flight
+      scaleDownDelaySeconds: 30
   selector:
     matchLabels:
       app: llama-cpp
@@ -43,7 +57,7 @@ spec:
               python /code/fetch_model.py
           env:
             - name: MODEL_FILE
-              value: qwen3-0.6b-Q4_K_M.gguf
+              value: qwen3-0.6b-Q8_0.gguf
             - name: S3_ENDPOINT
               value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
           envFrom:
@@ -65,9 +79,9 @@ spec:
           image: ghcr.io/ggml-org/llama.cpp:server-v1.1.0
           args:
             - --model
-            - /models/qwen3-0.6b-Q4_K_M.gguf
+            - /models/qwen3-0.6b-Q8_0.gguf
             - --alias
-            - qwen3-0.6b-q4
+            - qwen3-0.6b-q8
             - --host
             - 0.0.0.0
             - --port

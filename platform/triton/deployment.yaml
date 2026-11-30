@@ -7,7 +7,8 @@ metadata:
     app: triton
 spec:
   # Lab 49: two servers share the fraud-scoring calls (both on sovereign-01, where the big image is)
-  replicas: 2
+  # Lab 50: napping (0) to leave memory for the next module; set back to 2 to wake it
+  replicas: 0
   selector:
     matchLabels:
       app: triton

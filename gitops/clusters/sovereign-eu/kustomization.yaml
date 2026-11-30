@@ -27,3 +27,4 @@ resources:
   - mlflow.yaml
   - router.yaml
   - envoy.yaml
+  - argo-rollouts.yaml

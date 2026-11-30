@@ -1,0 +1,15 @@
+# Lab 50: Argo Rollouts controller and its CRDs (Rollout, AnalysisTemplate, AnalysisRun ...).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: argo-rollouts
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./platform/argo-rollouts
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
