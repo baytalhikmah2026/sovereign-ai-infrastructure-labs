@@ -1,0 +1,14 @@
+# Lab 81: Prometheus collects the agent gateway's metrics (requests, tool calls, throttling, tokens).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: agent-gateway
+  namespace: ai-agents
+spec:
+  selector:
+    matchLabels:
+      app: agent-gateway
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

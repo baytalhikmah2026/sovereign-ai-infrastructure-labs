@@ -1,0 +1,15 @@
+# Lab 81: our own ServiceMonitors, alert rules (and from Lab 82, dashboards).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: observability
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./observability
+  prune: true
+  dependsOn:
+    - name: monitoring
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

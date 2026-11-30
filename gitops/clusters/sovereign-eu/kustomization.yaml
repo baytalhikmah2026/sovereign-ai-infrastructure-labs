@@ -48,3 +48,4 @@ resources:
   - agent-gateway.yaml
   - mcp-sandbox.yaml
   - webhooks.yaml
+  - observability.yaml

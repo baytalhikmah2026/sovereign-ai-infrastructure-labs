@@ -1,0 +1,48 @@
+# Lab 81: the first alert rules for Meridian Bank's AI platform.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: model-serving
+      rules:
+        - alert: ModelServerDown
+          expr: absent(up{namespace="ai-serving", service="vllm"} == 1)
+          for: 2m
+          labels:
+            severity: critical
+            team: ai-platform
+            # absent() keeps no labels from the series, so the namespace is given here
+            namespace: ai-serving
+          annotations:
+            summary: The model server in ai-serving is not answering Prometheus.
+        - alert: SlowFirstToken
+          expr: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) > 10
+          for: 10m
+          labels:
+            severity: warning
+            team: ai-platform
+          annotations:
+            summary: "95% of answers start within {{ $value | humanizeDuration }} or more; customers are waiting."
+    - name: agents
+      rules:
+        - alert: AgentsThrottled
+          expr: sum by (agent) (rate(gateway_throttled_total[5m])) > 0.2
+          for: 5m
+          labels:
+            severity: warning
+            team: ai-agents
+          annotations:
+            summary: "Agent {{ $labels.agent }} keeps hitting its budget."
+    - name: gpu
+      rules:
+        - alert: GPUMemoryAlmostFull
+          expr: avg by (Hostname, gpu) (DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE)) > 0.9
+          for: 10m
+          labels:
+            severity: warning
+            team: ai-platform
+          annotations:
+            summary: "GPU {{ $labels.gpu }} on {{ $labels.Hostname }} is more than 90% full."

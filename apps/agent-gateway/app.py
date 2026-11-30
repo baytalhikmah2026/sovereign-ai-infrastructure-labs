@@ -1,4 +1,4 @@
-"""Meridian Bank's agent gateway (Labs 73-79).
+"""Meridian Bank's agent gateway (Labs 73-81).
 
 One MCP host for every agent: it connects to the MCP servers listed in servers.json,
 builds one catalogue of approved tools named "<server>__<tool>", and routes each tool call
@@ -7,6 +7,7 @@ until the model answers or the step limit is reached. Every call is checked agai
 contract in contracts.py (Lab 75), and the model gets a chance to correct bad arguments.
 With a session_id, conversations are remembered in Redis (Lab 76). Each agent (X-Agent-Id)
 has a budget of requests and model tokens, and a circuit breaker protects the model (Lab 79).
+Prometheus reads its metrics on /metrics (Lab 81).
 """
 
 import json
@@ -20,10 +21,12 @@ from contextvars import ContextVar
 import httpx
 import redis.asyncio as redis
 from contracts import CONTRACTS
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from governor import CircuitBreaker, Governor
 from mcp import Client
 from mcp.types import TextContent
+from metrics import ASK_SECONDS, ASKS, MODEL_TOKENS, THROTTLED, record_tool
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, ValidationError
 
 VLLM_URL = os.environ.get("VLLM_URL", "http://vllm.ai-serving.svc.cluster.local:8000")
@@ -108,6 +111,7 @@ async def check_budget(agent: str) -> None:
         allowed, _, wait = await governor.take(agent, kind, cost)
         if not allowed:
             log.warning("AUDIT throttled agent=%s budget=%s wait=%.1fs", agent, kind, wait)
+            THROTTLED.labels(agent, kind).inc()
             raise HTTPException(
                 429, f"Agent {agent} is over its {kind} budget.", headers={"Retry-After": str(math.ceil(wait))}
             )
@@ -266,6 +270,12 @@ def healthz():
     return {"status": "ok", "tools": len(catalogue), "circuit": breaker.state()}
 
 
+@app.get("/metrics")
+def metrics():
+    """Prometheus reads the counters and histograms of metrics.py here (Lab 81)."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.get("/budget/{agent}")
 async def budget(agent: str):
     """What an agent has left right now (taking nothing)."""
@@ -289,7 +299,9 @@ async def reload():
 @app.post("/call")
 async def call(request: ToolCall, agent: str = AgentId):
     await check_budget(agent)
-    return await call_tool(request.tool, request.arguments)
+    outcome = await call_tool(request.tool, request.arguments)
+    record_tool(request.tool, outcome)
+    return outcome
 
 
 async def run_agent(
@@ -332,6 +344,7 @@ async def run_agent(
                 }
             )
             messages.append({"role": "tool", "tool_call_id": tool_call["id"], "content": json.dumps(outcome["result"])})
+            record_tool(name, outcome)
             # Self-correction: a rejected call goes back to the model, but only a few times
             if outcome.get("rejected") == "arguments":
                 corrections += 1
@@ -357,11 +370,18 @@ async def ask(request: Question, agent: str = AgentId):
     await check_budget(agent)
     history = await load_history(request.session_id)
     tokens_used.set(0)
+    started = time.perf_counter()
     try:
         result = await run_agent(request.question, request.max_steps, history, request.use_tools)
+    except HTTPException:
+        ASKS.labels(agent, "failed").inc()
+        raise
     finally:
         # Charge what the model really used, even if the answer failed half-way
         await governor.take(agent, "tokens", tokens_used.get(), force=True)
+        MODEL_TOKENS.labels(agent).inc(tokens_used.get())
+    ASKS.labels(agent, "stopped" if result.get("stopped") else "answered").inc()
+    ASK_SECONDS.observe(time.perf_counter() - started)
     result["agent"] = agent
     result["tokens_used"] = tokens_used.get()
     if request.session_id:

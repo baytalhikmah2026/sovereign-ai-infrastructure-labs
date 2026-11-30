@@ -1,5 +1,5 @@
 # kube-prometheus-stack 94.2.2: the Prometheus Operator, Prometheus, node and cluster
-# exporters. Grafana and Alertmanager stay off until Module 9 to save memory.
+# exporters (Lab 27). Lab 81 completes it: Grafana, Alertmanager and a persistent Prometheus.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -22,10 +22,41 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    # Lab 81: Grafana, with its admin login from a Secret made by hand and dashboards
+    # picked up from any ConfigMap labelled grafana_dashboard: "1"
     grafana:
-      enabled: false
+      enabled: true
+      admin:
+        existingSecret: grafana-admin
+        userKey: admin-user
+        passwordKey: admin-password
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+        hosts:
+          - grafana.sovereign.local
+      sidecar:
+        dashboards:
+          enabled: true
+          label: grafana_dashboard
+          labelValue: "1"
+          searchNamespace: ALL
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
+        limits:
+          memory: 384Mi
+    # Lab 81: Alertmanager receives the alerts; Lab 89 gives it a receiver that acts on them
     alertmanager:
-      enabled: false
+      enabled: true
+      alertmanagerSpec:
+        resources:
+          requests:
+            cpu: 20m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
     # K3s runs these inside one process and doesn't expose them for scraping
     kubeEtcd:
       enabled: false
@@ -37,8 +68,17 @@ spec:
       enabled: false
     prometheus:
       prometheusSpec:
-        retention: 2d
-        retentionSize: 2GB
+        # Lab 81: two weeks would be normal at work; our small disk keeps 3 days on a volume
+        retention: 3d
+        retentionSize: 4GB
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: local-path
+              accessModes: ["ReadWriteOnce"]
+              resources:
+                requests:
+                  storage: 5Gi
         resources:
           requests:
             cpu: 200m
