@@ -1,0 +1,66 @@
+# Lab 43: quantize Qwen3-0.6B with llama.cpp and publish the GGUF files to s3://models/gguf.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: quantize-qwen
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        sovereign.local/role: ml
+      initContainers:
+        # Step 1: download, convert, quantize and time the model (llama.cpp tools)
+        - name: quantize
+          image: ghcr.io/ggml-org/llama.cpp:full-v1.1.0
+          command: ["bash", "/code/quantize.sh"]
+          env:
+            - name: HF_HOME
+              value: /work/.hf-cache
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              memory: 2560Mi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: code
+              mountPath: /code
+      containers:
+        # Step 2: upload the shrunk files with the training team's S3 keys (Lab 39)
+        - name: publish
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              python /code/publish_gguf.py
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+          envFrom:
+            - secretRef:
+                name: checkpoint-s3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 6Gi
+        - name: code
+          configMap:
+            name: quantize-code

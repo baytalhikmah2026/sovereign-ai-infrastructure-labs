@@ -1,0 +1,13 @@
+# kubectl apply -k training/quantize: the quantize Job plus a ConfigMap with its two scripts.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: quantize-code
+    files:
+      - quantize.sh
+      - publish_gguf.py
+generatorOptions:
+  disableNameSuffixHash: true

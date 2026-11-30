@@ -1,0 +1,92 @@
+# Lab 43: a small, quantized copy of Qwen3-0.6B served by llama.cpp on the CPU.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-cpp
+  labels:
+    app: llama-cpp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llama-cpp
+  template:
+    metadata:
+      labels:
+        app: llama-cpp
+    spec:
+      initContainers:
+        # Fetch the model file from S3 with the serving team's read-only keys (Lab 41)
+        - name: fetch-model
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              python /code/fetch_model.py
+          env:
+            - name: MODEL_FILE
+              value: qwen3-0.6b-Q4_K_M.gguf
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+          envFrom:
+            - secretRef:
+                name: models-s3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: code
+              mountPath: /code
+      containers:
+        - name: server
+          image: ghcr.io/ggml-org/llama.cpp:server-v1.1.0
+          args:
+            - --model
+            - /models/qwen3-0.6b-Q4_K_M.gguf
+            - --alias
+            - qwen3-0.6b-q4
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --ctx-size
+            - "4096"
+            - --parallel
+            - "2"
+            - --threads
+            - "2"
+            - --cache-ram
+            - "256"
+            - --metrics
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: models
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: code
+          configMap:
+            name: llama-cpp-code
