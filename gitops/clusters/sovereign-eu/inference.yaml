@@ -28,6 +28,8 @@ spec:
     namespace: flux-system
   timeout: 15m
   values:
+    # Lab 61: napping (0) during Module 7, to leave memory for the data stack; set back to 1 to wake it
+    replicaCount: 0
     model:
       maxModelLen: 4096
     # Up to 16 conversations at once: measured against 2 with vllm bench (Lab 42)

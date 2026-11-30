@@ -6,7 +6,8 @@ metadata:
   labels:
     app: router
 spec:
-  replicas: 1
+  # Lab 61: napping (0) during Module 7 (vLLM naps too); set back to 1 to wake it
+  replicas: 0
   selector:
     matchLabels:
       app: router

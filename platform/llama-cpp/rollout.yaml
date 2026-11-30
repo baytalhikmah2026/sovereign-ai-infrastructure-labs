@@ -8,7 +8,8 @@ metadata:
     app: llama-cpp
 spec:
   # One server: during a switch, the old (blue) and new (green) versions run side by side
-  replicas: 1
+  # Lab 61: napping (0) during Module 7; set back to 1 to wake it
+  replicas: 0
   strategy:
     blueGreen:
       # Envoy reaches the live version through this Service (Lab 47)

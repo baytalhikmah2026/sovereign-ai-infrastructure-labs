@@ -1,0 +1,18 @@
+# Lab 61: Qdrant vector database cluster. Removed from the list at the end of Lab 61;
+# add "- qdrant.yaml" to kustomization.yaml again to bring it back.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: qdrant
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/qdrant
+  prune: true
+  wait: true
+  timeout: 10m
+  dependsOn:
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

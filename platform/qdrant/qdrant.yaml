@@ -1,0 +1,46 @@
+# Qdrant v1.20.2 (Lab 61): a vector database cluster of three small nodes in ai-data.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: qdrant
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://qdrant.github.io/qdrant-helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: qdrant
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: qdrant
+  targetNamespace: ai-data
+  chart:
+    spec:
+      chart: qdrant
+      version: "1.20.2"
+      sourceRef:
+        kind: HelmRepository
+        name: qdrant
+  values:
+    # Three Qdrant nodes that form one cluster (peers talk on port 6335)
+    replicaCount: 3
+    config:
+      cluster:
+        enabled: true
+    persistence:
+      size: 1Gi
+      storageClassName: local-path
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    # Allowed on the GPU node too (taint from Lab 25), so the copies can spread over both nodes
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
