@@ -2,3 +2,4 @@ fastapi==0.165.0
 uvicorn==0.55.0
 onnx==1.23.2
 s3fs==2026.9.0
+cryptography==50.0.2
