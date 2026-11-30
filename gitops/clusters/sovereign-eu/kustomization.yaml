@@ -44,3 +44,5 @@ resources:
   - seaweedfs-us.yaml
   - residency.yaml
   - mcp-bankdata.yaml
+  - mcp-rates.yaml
+  - agent-gateway.yaml

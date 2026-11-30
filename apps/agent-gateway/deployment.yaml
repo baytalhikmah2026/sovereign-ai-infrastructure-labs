@@ -1,0 +1,65 @@
+# Lab 73: the agent gateway in ai-agents: one MCP host that routes the model's tool calls.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-gateway
+  labels:
+    app: agent-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-gateway
+  template:
+    metadata:
+      labels:
+        app: agent-gateway
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: agent-gateway
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec uvicorn app:app --app-dir /code --host 0.0.0.0 --port 8080
+          env:
+            - name: VLLM_URL
+              value: http://vllm.ai-serving.svc.cluster.local:8000
+            - name: SERVERS_FILE
+              value: /config/servers.json
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: config
+              mountPath: /config
+      volumes:
+        - name: code
+          configMap:
+            name: agent-gateway-code
+        - name: config
+          configMap:
+            name: agent-gateway-config

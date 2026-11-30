@@ -1,0 +1,57 @@
+# Lab 73: the rates desk from Lab 71, now in ai-agents over Streamable HTTP on port 8000 (/mcp).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-rates
+  labels:
+    app: mcp-rates
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-rates
+  template:
+    metadata:
+      labels:
+        app: mcp-rates
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mcp-rates
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec python /code/server.py
+          env:
+            # The same server.py as on the VM; this switch makes it a web service
+            - name: MCP_TRANSPORT
+              value: http
+          ports:
+            - name: mcp
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          startupProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: mcp-rates-code

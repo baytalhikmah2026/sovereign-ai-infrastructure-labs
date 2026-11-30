@@ -1,0 +1,18 @@
+# Lab 73: the rates MCP server in ai-agents.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mcp-rates
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/mcp-rates
+  prune: true
+  # Ready only when the server answers, so the gateway starts after it
+  wait: true
+  timeout: 5m
+  dependsOn:
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

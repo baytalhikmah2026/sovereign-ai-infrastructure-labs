@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "bankdata": {
+      "url": "http://mcp-bankdata.ai-agents.svc.cluster.local:8000/mcp",
+      "allowed_tools": ["get_account", "list_accounts", "search_policies"]
+    },
+    "rates": {
+      "url": "http://mcp-rates.ai-agents.svc.cluster.local:8000/mcp",
+      "allowed_tools": ["convert", "transfer_fee"]
+    }
+  }
+}

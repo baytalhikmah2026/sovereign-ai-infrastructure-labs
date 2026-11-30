@@ -1,0 +1,16 @@
+# Lab 73: the agent gateway in ai-agents (an MCP host for all agents).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agent-gateway
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/agent-gateway
+  prune: true
+  dependsOn:
+    - name: mcp-bankdata
+    - name: mcp-rates
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

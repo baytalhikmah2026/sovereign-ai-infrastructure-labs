@@ -28,13 +28,18 @@ spec:
     namespace: flux-system
   timeout: 15m
   values:
-    # Lab 61: napping (0) during Module 7, to leave memory for the data stack; set back to 1 to wake it
-    replicaCount: 0
+    # Lab 61 napped it for Module 7; Lab 73 wakes it (1) for the agents
+    replicaCount: 1
     model:
       maxModelLen: 4096
     # Up to 16 conversations at once: measured against 2 with vllm bench (Lab 42)
     engine:
       maxNumSeqs: 16
+      # Lab 73: the model may answer with tool calls; Qwen3 writes them in the Hermes format
+      extraArgs:
+        - --enable-auto-tool-choice
+        - --tool-call-parser
+        - hermes
     # A summarizing adapter on top of the base model, served as model "tldr" (Lab 45)
     lora:
       enabled: true
