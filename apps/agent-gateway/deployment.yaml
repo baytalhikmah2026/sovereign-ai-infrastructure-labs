@@ -31,6 +31,16 @@ spec:
               value: http://vllm.ai-serving.svc.cluster.local:8000
             - name: SERVERS_FILE
               value: /config/servers.json
+            # Lab 76: agent memory in Redis (ai-data), database 1
+            - name: REDIS_HOST
+              value: redis.ai-data.svc.cluster.local
+            - name: REDIS_DB
+              value: "1"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
           ports:
             - name: http
               containerPort: 8080

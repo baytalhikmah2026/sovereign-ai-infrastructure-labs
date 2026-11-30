@@ -1,10 +1,11 @@
-"""Meridian Bank's agent gateway (Labs 73-75).
+"""Meridian Bank's agent gateway (Labs 73-76).
 
 One MCP host for every agent: it connects to the MCP servers listed in servers.json,
 builds one catalogue of approved tools named "<server>__<tool>", and routes each tool call
 to the server that owns it. /ask runs the native agent loop (Lab 74): model, tools, model ...
 until the model answers or the step limit is reached. Every call is checked against its
 contract in contracts.py (Lab 75), and the model gets a chance to correct bad arguments.
+With a session_id, conversations are remembered in Redis (Lab 76).
 """
 
 import json
@@ -14,6 +15,7 @@ import time
 from contextlib import asynccontextmanager
 
 import httpx
+import redis.asyncio as redis
 from contracts import CONTRACTS
 from fastapi import FastAPI, HTTPException
 from mcp import Client
@@ -28,6 +30,14 @@ SEP = "__"
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "5"))
 # How many times one question may send arguments that break a contract (Lab 75)
 MAX_CORRECTIONS = int(os.environ.get("MAX_CORRECTIONS", "2"))
+# Agent memory in Redis (Lab 76): database 1, kept apart from the token vault in database 0
+REDIS_HOST = os.environ.get("REDIS_HOST", "redis.ai-data.svc.cluster.local")
+REDIS_DB = int(os.environ.get("REDIS_DB", "1"))
+# A session is forgotten after 30 minutes without a new question
+SESSION_TTL = int(os.environ.get("SESSION_TTL", "1800"))
+# Only the latest 12 messages (6 questions and answers) and 20 tool calls are kept
+KEEP_MESSAGES = 12
+KEEP_TOOL_LOG = 20
 SYSTEM_PROMPT = (
     "You are Meridian Bank's assistant. Use the tools to look up facts; never invent account "
     "data, rates or fees. Answer briefly and mention the numbers you used."
@@ -75,6 +85,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Meridian agent gateway", lifespan=lifespan)
 llm = httpx.AsyncClient(base_url=VLLM_URL, timeout=300)
+memory = redis.Redis(
+    host=REDIS_HOST, port=6379, db=REDIS_DB, password=os.environ.get("REDIS_PASSWORD"), decode_responses=True
+)
 
 
 class ToolCall(BaseModel):
@@ -85,6 +98,43 @@ class ToolCall(BaseModel):
 class Question(BaseModel):
     question: str
     max_steps: int = Field(MAX_STEPS, ge=1, le=MAX_STEPS)
+    # Optional: the same session_id on several questions makes a conversation (Lab 76)
+    session_id: str | None = Field(None, pattern=r"^[a-z0-9-]{4,40}$")
+
+
+def session_key(session_id: str) -> str:
+    return f"agent:session:{session_id}"
+
+
+async def load_history(session_id: str | None) -> list[dict]:
+    """Earlier questions and answers of this session (empty for a new or forgotten one)."""
+    if not session_id:
+        return []
+    doc = await memory.json().get(session_key(session_id))
+    return doc["messages"] if doc else []
+
+
+async def save_turn(session_id: str, question: str, answer: str, trace: list[dict]) -> None:
+    """Remember one question and answer as a JSON document, keep it short, and reset its timer."""
+    key = session_key(session_id)
+    if not await memory.exists(key):
+        await memory.json().set(
+            key, "$", {"session_id": session_id, "created": int(time.time()), "turns": 0, "messages": [], "tool_log": []}
+        )
+    await memory.json().arrappend(
+        key, "$.messages", {"role": "user", "content": question}, {"role": "assistant", "content": answer}
+    )
+    if trace:
+        await memory.json().arrappend(
+            key, "$.tool_log", *[{"tool": t["tool"], "arguments": t["arguments"], "is_error": t["is_error"]} for t in trace]
+        )
+    await memory.json().numincrby(key, "$.turns", 1)
+    # Context pruning: drop the oldest entries so the conversation never outgrows the model
+    for path, keep in (("$.messages", KEEP_MESSAGES), ("$.tool_log", KEEP_TOOL_LOG)):
+        length = (await memory.json().arrlen(key, path))[0]
+        if length > keep:
+            await memory.json().arrtrim(key, path, length - keep, length - 1)
+    await memory.expire(key, SESSION_TTL)
 
 
 def explain(error: ValidationError) -> str:
@@ -198,10 +248,10 @@ async def call(request: ToolCall):
     return await call_tool(request.tool, request.arguments)
 
 
-async def run_agent(question: str, max_steps: int) -> dict:
+async def run_agent(question: str, max_steps: int, history: list[dict] | None = None) -> dict:
     """The native agent loop (Lab 74): every step is visible in the trace, nothing is hidden."""
     started = time.perf_counter()
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": question}]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, *(history or []), {"role": "user", "content": question}]
     tools = openai_tools()
     trace = []
     corrections = 0
@@ -258,4 +308,25 @@ async def run_agent(question: str, max_steps: int) -> dict:
 
 @app.post("/ask")
 async def ask(request: Question):
-    return await run_agent(request.question, request.max_steps)
+    history = await load_history(request.session_id)
+    result = await run_agent(request.question, request.max_steps, history)
+    if request.session_id:
+        await save_turn(request.session_id, request.question, result["answer"] or "", result["trace"])
+        result["session_id"] = request.session_id
+        result["remembered_messages"] = len(history)
+    return result
+
+
+@app.get("/sessions/{session_id}")
+async def get_session(session_id: str):
+    doc = await memory.json().get(session_key(session_id))
+    if doc is None:
+        raise HTTPException(404, f"No session {session_id} (never started, or forgotten after {SESSION_TTL} s).")
+    doc["expires_in_seconds"] = await memory.ttl(session_key(session_id))
+    return doc
+
+
+@app.delete("/sessions/{session_id}")
+async def forget_session(session_id: str):
+    await memory.delete(session_key(session_id))
+    return {"forgotten": session_id}
