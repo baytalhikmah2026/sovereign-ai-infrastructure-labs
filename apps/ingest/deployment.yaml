@@ -6,8 +6,8 @@ metadata:
   labels:
     app: ingest
 spec:
-  # Lab 65 napped it; Lab 68 wakes it with Milvus, and it files what waited in Kafka
-  replicas: 1
+  # Lab 70 (end of Module 7): napping (0) with Milvus; documents wait in Kafka
+  replicas: 0
   selector:
     matchLabels:
       app: ingest

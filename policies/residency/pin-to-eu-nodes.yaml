@@ -1,0 +1,30 @@
+# Lab 70: Pods in EU-resident namespaces that don't say where to run are sent to EU nodes.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: pin-to-eu-nodes
+spec:
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        sovereign.local/residency: eu
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  # Only Pods that don't choose a region themselves (those are checked by eu-data-stays-in-eu)
+  matchConditions:
+    - name: no-region-chosen
+      expression: >-
+        !has(object.spec.nodeSelector) ||
+        !('topology.kubernetes.io/region' in object.spec.nodeSelector)
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              nodeSelector: {"topology.kubernetes.io/region": "eu"}
+            }
+          }

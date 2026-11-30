@@ -1,0 +1,26 @@
+# Lab 70: a Pod in an EU-resident namespace may not ask for a node outside the EU.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: eu-data-stays-in-eu
+spec:
+  validationActions:
+    # Lab 70: Audit first (report only), switched to Deny once the reports are clean
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        sovereign.local/residency: eu
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: >-
+        !has(object.spec.nodeSelector) ||
+        !('topology.kubernetes.io/region' in object.spec.nodeSelector) ||
+        object.spec.nodeSelector['topology.kubernetes.io/region'] == 'eu'
+      messageExpression: >-
+        'EU data must stay in the EU: Pod ' + object.metadata.name + ' asks for region ' +
+        object.spec.nodeSelector['topology.kubernetes.io/region']

@@ -42,3 +42,4 @@ resources:
   - seaweedfs-ha.yaml
   - velero.yaml
   - seaweedfs-us.yaml
+  - residency.yaml

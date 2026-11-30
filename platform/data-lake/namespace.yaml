@@ -5,3 +5,5 @@ metadata:
   labels:
     # AI zone: covered by the default-deny network policy (Lab 18)
     sovereign.local/zone: ai
+    # Lab 70: EU customer data lives here, so its Pods must run on EU nodes
+    sovereign.local/residency: eu
