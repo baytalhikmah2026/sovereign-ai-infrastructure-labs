@@ -1,0 +1,70 @@
+# Lab 45: fetch a small LoRA adapter for Qwen3-0.6B and publish it to s3://models/lora/tldr.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: publish-lora
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        sovereign.local/role: ml
+      initContainers:
+        # Step 1: download the adapter files with the Hugging Face library inside the vLLM image
+        - name: download
+          image: docker.io/vllm/vllm-openai-cpu:v0.34.0
+          command:
+            - python3
+            - -c
+            - |
+              from huggingface_hub import snapshot_download
+              snapshot_download("phh/Qwen3-0.6B-TLDR-Lora", local_dir="/work/tldr",
+                                allow_patterns=["adapter_config.json", "adapter_model.safetensors"])
+          env:
+            - name: HF_HOME
+              value: /work/.hf-cache
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      containers:
+        # Step 2: upload them with the training team's S3 keys
+        - name: publish
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              python /code/publish_adapter.py
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+          envFrom:
+            - secretRef:
+                name: checkpoint-s3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: code
+          configMap:
+            name: lora-code

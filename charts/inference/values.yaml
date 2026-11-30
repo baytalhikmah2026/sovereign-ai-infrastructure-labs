@@ -27,6 +27,19 @@ engine:
   # Any other vllm serve options, one list item per word
   extraArgs: []
 
+# LoRA adapters: small add-ons that give the same base model new skills (Lab 45).
+# Each adapter is fetched from s3://models/lora/<name>/ and served under its own model name.
+# Note: vLLM can't combine LoRA with speculative decoding in one server.
+lora:
+  enabled: false
+  # Largest adapter rank allowed (our TLDR adapter has rank 8)
+  maxRank: 16
+  adapters: []
+  s3:
+    endpoint: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+    # Read-only S3 keys of the serving team (scripts/s3-user.sh, Lab 41)
+    secretName: models-s3
+
 # The model weights live on an existing volume, so upgrades never download them again
 modelCache:
   existingClaim: model-cache

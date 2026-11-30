@@ -31,6 +31,38 @@ spec:
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if .Values.lora.enabled }}
+      initContainers:
+        # Fetch the LoRA adapters from S3 into /lora before the server starts (Lab 45)
+        - name: fetch-adapters
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
+              python /code/fetch_adapters.py
+          env:
+            - name: ADAPTERS
+              value: {{ join " " .Values.lora.adapters | quote }}
+            - name: S3_ENDPOINT
+              value: {{ .Values.lora.s3.endpoint | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.lora.s3.secretName }}
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: lora
+              mountPath: /lora
+            - name: lora-fetch
+              mountPath: /code
+      {{- end }}
       containers:
         - name: vllm
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -59,6 +91,17 @@ spec:
             {{- range .Values.engine.extraArgs }}
             - {{ . | quote }}
             {{- end }}
+            {{- if .Values.lora.enabled }}
+            - --enable-lora
+            - --max-lora-rank
+            - {{ .Values.lora.maxRank | quote }}
+            - --max-loras
+            - {{ len .Values.lora.adapters | quote }}
+            - --lora-modules
+            {{- range .Values.lora.adapters }}
+            - {{ printf "%s=/lora/%s" . . | quote }}
+            {{- end }}
+            {{- end }}
           env:
             - name: HF_HOME
               value: /models/huggingface
@@ -85,6 +128,11 @@ spec:
               mountPath: /models
             - name: shm
               mountPath: /dev/shm
+            {{- if .Values.lora.enabled }}
+            - name: lora
+              mountPath: /lora
+              readOnly: true
+            {{- end }}
       volumes:
         - name: model-cache
           persistentVolumeClaim:
@@ -93,3 +141,11 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 1Gi
+        {{- if .Values.lora.enabled }}
+        - name: lora
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: lora-fetch
+          configMap:
+            name: {{ .Release.Name }}-lora-fetch
+        {{- end }}

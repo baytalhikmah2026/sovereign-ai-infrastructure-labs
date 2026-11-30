@@ -1,0 +1,12 @@
+{{- if .Values.lora.enabled }}
+# The small script that fetches LoRA adapters from S3 before the model server starts (Lab 45)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-lora-fetch
+  labels:
+    {{- include "inference.labels" . | nindent 4 }}
+data:
+  fetch_adapters.py: |
+    {{- .Files.Get "files/fetch_adapters.py" | nindent 4 }}
+{{- end }}
