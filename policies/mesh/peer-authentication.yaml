@@ -40,3 +40,19 @@ spec:
   portLevelMtls:
     8080:
       mode: PERMISSIVE
+---
+# Envoy's chat door, port 8100, for Open WebUI, which stays outside the mesh (Lab 59).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: envoy-chat-door
+  namespace: ai-serving
+spec:
+  selector:
+    matchLabels:
+      app: envoy
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8100:
+      mode: PERMISSIVE

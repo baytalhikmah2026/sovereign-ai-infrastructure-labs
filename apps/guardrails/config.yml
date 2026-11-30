@@ -1,0 +1,17 @@
+# NeMo Guardrails 0.25.0 (Lab 59): the rails around our own vLLM model.
+models:
+  - type: main
+    engine: openai
+    model: qwen3-0.6b
+    parameters:
+      base_url: http://vllm.ai-serving.svc.cluster.local:8000/v1
+      api_key: EMPTY
+
+# Every prompt is checked by the model itself before it's answered
+rails:
+  input:
+    flows:
+      - self check input
+
+# Open WebUI asks for streamed answers
+streaming: True

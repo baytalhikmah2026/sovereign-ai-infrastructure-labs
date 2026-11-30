@@ -5,7 +5,12 @@ ollama:
 pipelines:
   enabled: false
 
-openaiBaseApiUrl: "http://vllm.ai-serving.svc.cluster.local:8000/v1"
+# Lab 59: through Envoy's chat door, so every message passes the guardrails first
+openaiBaseApiUrl: "http://envoy.ai-serving.svc.cluster.local:8100/v1"
+
+# Lab 59: the chat app stays outside the mesh, like Traefik, which reaches it from outside
+podAnnotations:
+  sidecar.istio.io/inject: "false"
 
 extraEnvVars:
   - name: OPENAI_API_KEY
@@ -16,6 +21,9 @@ extraEnvVars:
     value: "qwen3-0.6b"
   - name: WEBUI_NAME
     value: "Meridian Bank Assistant"
+  # Lab 59: take the connection settings from this file at every start, not from the saved ones
+  - name: ENABLE_PERSISTENT_CONFIG
+    value: "False"
 
 ingress:
   enabled: true

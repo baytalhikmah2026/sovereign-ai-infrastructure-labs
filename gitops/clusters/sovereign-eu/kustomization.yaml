@@ -32,3 +32,4 @@ resources:
   - spire.yaml
   - attested-inference.yaml
   - falco.yaml
+  - guardrails.yaml

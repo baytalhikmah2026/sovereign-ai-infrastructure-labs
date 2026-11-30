@@ -1,0 +1,66 @@
+# Lab 59: NeMo Guardrails server, an OpenAI-compatible guard in front of vLLM.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guardrails
+  labels:
+    app: guardrails
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: guardrails
+  template:
+    metadata:
+      labels:
+        app: guardrails
+    spec:
+      # Either node will do; the second one carries the GPU taint (Lab 25)
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: guardrails
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet "nemoguardrails[server]==0.25.0"
+              exec nemoguardrails server --config /configs --port 8000 --default-config-id vllm_guard
+          env:
+            - name: FASTEMBED_CACHE_PATH
+              value: /cache/fastembed
+          ports:
+            - name: http
+              containerPort: 8000
+          # Installing the packages takes a few minutes on the first start
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: config
+              mountPath: /configs/vllm_guard
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: config
+          configMap:
+            name: guardrails-config
+        - name: cache
+          emptyDir:
+            sizeLimit: 512Mi

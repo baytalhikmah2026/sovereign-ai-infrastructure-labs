@@ -1,0 +1,16 @@
+# Lab 59: the prompt guard (NeMo Guardrails) in front of vLLM.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: guardrails
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/guardrails
+  prune: true
+  dependsOn:
+    - name: vllm-base
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
