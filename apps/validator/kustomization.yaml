@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-data
+resources:
+  - deployment.yaml
+  - service.yaml
+# The code travels in a ConfigMap; a new name on every change makes the Pod restart by itself
+configMapGenerator:
+  - name: validator-code
+    files:
+      - app.py
+      - requirements.txt

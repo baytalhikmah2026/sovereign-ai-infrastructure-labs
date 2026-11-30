@@ -1,0 +1,16 @@
+# Lab 64: the document validator in ai-data, in front of Kafka.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: validator
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/validator
+  prune: true
+  dependsOn:
+    - name: kafka
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

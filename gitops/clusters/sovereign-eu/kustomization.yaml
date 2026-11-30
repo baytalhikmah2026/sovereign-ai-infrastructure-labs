@@ -36,3 +36,4 @@ resources:
   - milvus.yaml
   - kafka.yaml
   - ingest.yaml
+  - validator.yaml

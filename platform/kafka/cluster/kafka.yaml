@@ -87,3 +87,17 @@ spec:
   config:
     # Keep messages for 7 days, so a slow reader can always catch up
     retention.ms: 604800000
+---
+# Lab 64: documents the validator turned away, with the reasons, kept 30 days for the data team
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: bank-documents-rejected
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: bank-kafka
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    retention.ms: 2592000000

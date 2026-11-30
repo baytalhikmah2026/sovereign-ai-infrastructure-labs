@@ -1,0 +1,12 @@
+# kubectl apply -k apps/validator/demo: six test documents through the validator (not in Flux).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-data
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: send-code
+    files:
+      - send.py
+generatorOptions:
+  disableNameSuffixHash: true
