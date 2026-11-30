@@ -20,3 +20,4 @@ resources:
   - kuberay.yaml
   - multus.yaml
   - trainer.yaml
+  - volcano.yaml

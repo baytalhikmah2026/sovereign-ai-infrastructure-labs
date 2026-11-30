@@ -1,0 +1,84 @@
+# Lab 38: the Lab 37 training script as a Volcano Job: one master and one worker that
+# start together or not at all (gang scheduling), in the training queue.
+apiVersion: batch.volcano.sh/v1alpha1
+kind: Job
+metadata:
+  name: fraud-gang
+  namespace: ai-training
+spec:
+  schedulerName: volcano
+  queue: training
+  # Start only when this many Pods can all be placed at once
+  minAvailable: 2
+  plugins:
+    # Sets MASTER_ADDR, MASTER_PORT, WORLD_SIZE and RANK for PyTorch in every Pod
+    pytorch: ["--master=master", "--worker=worker", "--port=23456"]
+  policies:
+    - event: PodEvicted
+      action: RestartJob
+  tasks:
+    - name: master
+      replicas: 1
+      policies:
+        - event: TaskCompleted
+          action: CompleteJob
+      template:
+        spec:
+          restartPolicy: OnFailure
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Exists
+              effect: NoSchedule
+          containers:
+            - name: train
+              image: docker.io/library/python:3.12-slim
+              command:
+                - bash
+                - -c
+                - |
+                  pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+                  python /code/train_ddp.py
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 768Mi
+                limits:
+                  memory: 1536Mi
+              volumeMounts:
+                - name: code
+                  mountPath: /code
+          volumes:
+            - name: code
+              configMap:
+                name: ddp-code
+    - name: worker
+      replicas: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Exists
+              effect: NoSchedule
+          containers:
+            - name: train
+              image: docker.io/library/python:3.12-slim
+              command:
+                - bash
+                - -c
+                - |
+                  pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+                  python /code/train_ddp.py
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 768Mi
+                limits:
+                  memory: 1536Mi
+              volumeMounts:
+                - name: code
+                  mountPath: /code
+          volumes:
+            - name: code
+              configMap:
+                name: ddp-code

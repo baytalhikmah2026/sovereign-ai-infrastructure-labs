@@ -1,0 +1,11 @@
+# The training team's queue in Volcano (Lab 38): jobs in it may hold at most 2 CPUs and 3 GiB together.
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata:
+  name: training
+spec:
+  weight: 1
+  reclaimable: true
+  capability:
+    cpu: "2"
+    memory: 3Gi
