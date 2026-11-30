@@ -5,3 +5,4 @@ resources:
   - ai-serving.yaml
   - ai-data.yaml
   - ai-training.yaml
+  - ai-agents.yaml

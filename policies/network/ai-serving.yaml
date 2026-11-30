@@ -184,3 +184,24 @@ spec:
           port: 8100
         - protocol: TCP
           port: 8000
+---
+# The agents in ai-agents ask the model server on port 8000 (Lab 71).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-agents-to-vllm
+  namespace: ai-serving
+spec:
+  podSelector:
+    matchLabels:
+      app: vllm
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-agents
+      ports:
+        - protocol: TCP
+          port: 8000
