@@ -1,0 +1,41 @@
+# Lab 62: create the bank_docs collection and search it. kubectl apply -k platform/milvus/demo
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: milvus-bank-docs
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: docs
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet pymilvus==3.0.3 "fastembed==0.9.1"
+              exec python /code/bank_docs.py
+          env:
+            - name: FASTEMBED_CACHE_PATH
+              value: /cache/fastembed
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: code
+          configMap:
+            name: milvus-demo-code
+        - name: cache
+          emptyDir:
+            sizeLimit: 512Mi

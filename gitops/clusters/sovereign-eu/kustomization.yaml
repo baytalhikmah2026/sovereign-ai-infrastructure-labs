@@ -33,3 +33,4 @@ resources:
   - attested-inference.yaml
   - falco.yaml
   - guardrails.yaml
+  - milvus.yaml

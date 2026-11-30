@@ -1,0 +1,12 @@
+# kubectl apply -k platform/milvus/demo: the bank_docs Job and its script (not in Flux).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-data
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: milvus-demo-code
+    files:
+      - bank_docs.py
+generatorOptions:
+  disableNameSuffixHash: true

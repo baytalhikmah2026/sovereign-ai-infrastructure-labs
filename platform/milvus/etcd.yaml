@@ -1,0 +1,80 @@
+# Lab 62: Milvus keeps its metadata (collections, schemas, segment lists) in etcd.
+# Our own single etcd from the etcd project's image, instead of the chart's bundled (Bitnami) one.
+apiVersion: v1
+kind: Service
+metadata:
+  name: milvus-etcd
+  namespace: ai-data
+  labels:
+    app: milvus-etcd
+spec:
+  selector:
+    app: milvus-etcd
+  ports:
+    - name: client
+      port: 2379
+      targetPort: client
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: milvus-etcd
+  namespace: ai-data
+  labels:
+    app: milvus-etcd
+spec:
+  serviceName: milvus-etcd
+  replicas: 1
+  selector:
+    matchLabels:
+      app: milvus-etcd
+  template:
+    metadata:
+      labels:
+        app: milvus-etcd
+    spec:
+      containers:
+        - name: etcd
+          image: quay.io/coreos/etcd:v3.5.36
+          command:
+            - /usr/local/bin/etcd
+            - --name=milvus-etcd-0
+            - --data-dir=/var/lib/etcd
+            - --listen-client-urls=http://0.0.0.0:2379
+            - --advertise-client-urls=http://milvus-etcd.ai-data.svc.cluster.local:2379
+            - --listen-peer-urls=http://127.0.0.1:2380
+            - --initial-advertise-peer-urls=http://127.0.0.1:2380
+            - --initial-cluster=milvus-etcd-0=http://127.0.0.1:2380
+            # The same tuning the Milvus chart gives its own etcd
+            - --auto-compaction-mode=revision
+            - --auto-compaction-retention=1000
+            - --quota-backend-bytes=4294967296
+          ports:
+            - name: client
+              containerPort: 2379
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: client
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/etcd
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        annotations:
+          # A "local" volume instead of local-path's default hostPath one, so Velero can back it up (Lab 68)
+          volumeType: local
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 1Gi

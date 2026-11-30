@@ -1,0 +1,116 @@
+# Milvus v3.0.6 (chart 5.0.34), Lab 62: the bank's long-term vector store, in cluster mode
+# (separate proxy, coordinator, query, data and streaming nodes), one replica of each.
+# The HelmRelease lives in ai-data, next to the Secret with its S3 keys.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: zilliztech
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://zilliztech.github.io/milvus-helm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: milvus
+  namespace: ai-data
+spec:
+  interval: 30m
+  releaseName: milvus
+  timeout: 15m
+  chart:
+    spec:
+      chart: milvus
+      version: "5.0.34"
+      sourceRef:
+        kind: HelmRepository
+        name: zilliztech
+        namespace: flux-system
+  # The S3 keys come from a Secret made by hand, never from Git
+  valuesFrom:
+    - kind: Secret
+      name: milvus-s3
+      valuesKey: AWS_ACCESS_KEY_ID
+      targetPath: externalS3.accessKey
+    - kind: Secret
+      name: milvus-s3
+      valuesKey: AWS_SECRET_ACCESS_KEY
+      targetPath: externalS3.secretKey
+  values:
+    cluster:
+      enabled: true
+    # Message queue: Woodpecker, embedded in the streaming node, writing its log to S3
+    pulsarv3:
+      enabled: false
+    kafka:
+      enabled: false
+    woodpecker:
+      enabled: true
+    streaming:
+      woodpecker:
+        embedded: true
+        storage:
+          type: minio
+    # Metadata: our own etcd (etcd.yaml)
+    etcd:
+      enabled: false
+    externalEtcd:
+      enabled: true
+      endpoints:
+        - milvus-etcd.ai-data.svc.cluster.local:2379
+    # Objects: our SeaweedFS S3, bucket milvus (the chart calls any S3 "minio")
+    minio:
+      enabled: false
+    externalS3:
+      enabled: true
+      host: seaweedfs-all-in-one.ai-data.svc.cluster.local
+      port: "8333"
+      useSSL: false
+      bucketName: milvus
+      rootPath: milvus
+      useIAM: false
+      cloudProvider: aws
+      region: us-east-1
+      useVirtualHost: false
+    # Small budgets: one of each, sized for our lab nodes
+    proxy:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+    mixCoordinator:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+    queryNode:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+    dataNode:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+    streamingNode:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi

@@ -1,0 +1,18 @@
+# Lab 62: Milvus cluster with its own etcd, data in SeaweedFS.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: milvus
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/milvus
+  prune: true
+  wait: true
+  timeout: 20m
+  dependsOn:
+    - name: seaweedfs
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
