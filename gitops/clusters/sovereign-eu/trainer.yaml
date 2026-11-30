@@ -1,0 +1,42 @@
+# Kubeflow Trainer v2.4.0, installed by Flux straight from the project's own manifests:
+# first the controller (with JobSet v0.13.0 bundled), then the ready-made training runtimes.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: kubeflow-trainer
+  namespace: flux-system
+spec:
+  interval: 24h
+  url: https://github.com/kubeflow/trainer
+  ref:
+    tag: v2.4.0
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: trainer
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./manifests/overlays/manager
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: kubeflow-trainer
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: trainer-runtimes
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./manifests/overlays/runtimes
+  prune: true
+  dependsOn:
+    - name: trainer
+  sourceRef:
+    kind: GitRepository
+    name: kubeflow-trainer

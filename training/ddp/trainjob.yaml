@@ -1,0 +1,52 @@
+# Lab 37: a TrainJob on Kubeflow Trainer's torch-distributed runtime, 2 nodes x 1 process.
+apiVersion: trainer.kubeflow.org/v1alpha1
+kind: TrainJob
+metadata:
+  name: fraud-ddp
+spec:
+  runtimeRef:
+    apiGroup: trainer.kubeflow.org
+    kind: ClusterTrainingRuntime
+    name: torch-distributed
+  trainer:
+    numNodes: 2
+    numProcPerNode: 1
+    # A small CPU image instead of the runtime's large CUDA image
+    image: docker.io/library/python:3.12-slim
+    command:
+      - bash
+      - -c
+      - |
+        pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+        torchrun /code/train_ddp.py
+    resourcesPerNode:
+      requests:
+        cpu: 500m
+        memory: 768Mi
+      limits:
+        memory: 1536Mi
+  # Our additions to the runtime's Pod template: the GPU-node pass and the training script
+  runtimePatches:
+    - manager: meridian-bank
+      trainingRuntimeSpec:
+        template:
+          spec:
+            replicatedJobs:
+              - name: node
+                template:
+                  spec:
+                    template:
+                      spec:
+                        tolerations:
+                          - key: nvidia.com/gpu
+                            operator: Exists
+                            effect: NoSchedule
+                        volumes:
+                          - name: code
+                            configMap:
+                              name: ddp-code
+                        containers:
+                          - name: node
+                            volumeMounts:
+                              - name: code
+                                mountPath: /code

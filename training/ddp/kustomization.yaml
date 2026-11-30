@@ -1,0 +1,12 @@
+# kubectl apply -k training/ddp: the TrainJob plus a ConfigMap holding the training script.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - trainjob.yaml
+configMapGenerator:
+  - name: ddp-code
+    files:
+      - train_ddp.py
+generatorOptions:
+  disableNameSuffixHash: true

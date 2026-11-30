@@ -19,3 +19,4 @@ resources:
   - karpenter.yaml
   - kuberay.yaml
   - multus.yaml
+  - trainer.yaml
