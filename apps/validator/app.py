@@ -1,11 +1,13 @@
 """Lab 64: the receptionist in front of Kafka. Every document is checked against a strict schema
-and cleaned; good ones go to bank-documents, rejected ones (with the reasons) to bank-documents-rejected."""
+and cleaned; good ones go to bank-documents, rejected ones (with the reasons) to bank-documents-rejected.
+Lab 65: personal data in good documents is swapped for tokens by the anonymizer first."""
 import json
 import os
 import re
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
+import httpx
 from confluent_kafka import Producer
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -20,6 +22,7 @@ from pydantic import (
 KAFKA = os.environ.get("KAFKA_BOOTSTRAP", "bank-kafka-kafka-bootstrap.kafka.svc.cluster.local:9092")
 TOPIC = "bank-documents"
 REJECTED = "bank-documents-rejected"
+ANONYMIZER = os.environ.get("ANONYMIZER_URL", "http://anonymizer.ai-data.svc.cluster.local")
 
 # Invisible control characters (keeps normal line breaks and tabs out of the list)
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -56,12 +59,14 @@ class BankDocument(BaseModel):
 
 
 producer = Producer({"bootstrap.servers": KAFKA})
+anonymizer = httpx.AsyncClient(base_url=ANONYMIZER, timeout=30)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     yield
     producer.flush(10)
+    await anonymizer.aclose()
 
 
 app = FastAPI(title="Meridian document validator", lifespan=lifespan)
@@ -85,6 +90,15 @@ async def submit(request: Request):
         }))
         producer.poll(0)
         return JSONResponse(status_code=422, content={"status": "rejected", "reasons": reasons})
+
+    # Lab 65: no personal data enters Kafka. If the anonymizer can't be reached, nothing goes through.
+    try:
+        r = await anonymizer.post("/anonymize", json={"text": doc.text})
+        r.raise_for_status()
+    except httpx.HTTPError:
+        return JSONResponse(status_code=503, content={"status": "try again later",
+                                                      "reasons": ["anonymizer unavailable"]})
+    doc = doc.model_copy(update={"text": r.json()["text"]})
 
     producer.produce(TOPIC, key=doc.doc_id, value=doc.model_dump_json())
     producer.poll(0)

@@ -1,0 +1,65 @@
+# Lab 65: Presidio analyzer 2.2.366 finds personal data (names, phone numbers, IBANs ...) in text.
+# It loads a large English language model at start, so it needs about 1.5 GB of memory.
+apiVersion: v1
+kind: Service
+metadata:
+  name: presidio-analyzer
+  namespace: ai-data
+  labels:
+    app: presidio-analyzer
+spec:
+  selector:
+    app: presidio-analyzer
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: presidio-analyzer
+  namespace: ai-data
+  labels:
+    app: presidio-analyzer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: presidio-analyzer
+  template:
+    metadata:
+      labels:
+        app: presidio-analyzer
+    spec:
+      containers:
+        - name: analyzer
+          image: ghcr.io/data-privacy-stack/presidio-analyzer:2.2.366
+          env:
+            - name: PORT
+              value: "3000"
+          ports:
+            - name: http
+              containerPort: 3000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+      # Allowed on the GPU node too (taint from Lab 25), which has room now that Milvus naps
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule

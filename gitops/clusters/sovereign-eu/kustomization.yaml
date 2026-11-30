@@ -37,3 +37,4 @@ resources:
   - kafka.yaml
   - ingest.yaml
   - validator.yaml
+  - privacy.yaml

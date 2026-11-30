@@ -73,9 +73,10 @@ spec:
       cloudProvider: aws
       region: us-east-1
       useVirtualHost: false
-    # Small budgets: one of each, sized for our lab nodes
+    # Small budgets: one of each, sized for our lab nodes.
+    # Lab 65: napping (0) while Presidio runs; Lab 68 sets them back to 1.
     proxy:
-      replicas: 1
+      replicas: 0
       resources:
         requests:
           cpu: 100m
@@ -83,7 +84,7 @@ spec:
         limits:
           memory: 512Mi
     mixCoordinator:
-      replicas: 1
+      replicas: 0
       resources:
         requests:
           cpu: 100m
@@ -91,7 +92,7 @@ spec:
         limits:
           memory: 512Mi
     queryNode:
-      replicas: 1
+      replicas: 0
       resources:
         requests:
           cpu: 100m
@@ -99,7 +100,7 @@ spec:
         limits:
           memory: 1Gi
     dataNode:
-      replicas: 1
+      replicas: 0
       resources:
         requests:
           cpu: 100m
@@ -107,7 +108,7 @@ spec:
         limits:
           memory: 1Gi
     streamingNode:
-      replicas: 1
+      replicas: 0
       resources:
         requests:
           cpu: 100m
