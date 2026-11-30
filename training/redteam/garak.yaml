@@ -1,0 +1,5 @@
+# garak 0.17.1 run settings (Lab 60): a short scan that fits a laptop.
+run:
+  # At most 20 attack prompts per probe, one answer each
+  soft_probe_prompt_cap: 20
+  generations: 1

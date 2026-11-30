@@ -99,3 +99,26 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+# The red team Job (garak) may call the chat door and vLLM in ai-serving (Lab 60).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-redteam-targets
+  namespace: ai-training
+spec:
+  podSelector:
+    matchLabels:
+      app: garak
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-serving
+      ports:
+        - protocol: TCP
+          port: 8100
+        - protocol: TCP
+          port: 8000

@@ -1,0 +1,16 @@
+# kubectl apply -k training/redteam: the garak Job plus a ConfigMap with its settings and scripts.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: redteam-code
+    files:
+      - garak.yaml
+      - target_guarded.json
+      - target_direct.json
+      - run_scan.sh
+      - report.py
+generatorOptions:
+  disableNameSuffixHash: true

@@ -1,0 +1,11 @@
+{
+  "openai": {
+    "OpenAICompatible": {
+      "uri": "http://envoy.ai-serving.svc.cluster.local:8100/v1/",
+      "model": "qwen3-0.6b",
+      "api_key": "EMPTY",
+      "max_tokens": 200,
+      "stop": []
+    }
+  }
+}

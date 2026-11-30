@@ -1,0 +1,52 @@
+# Lab 60: an automated red team (garak 0.17.1) against our model, guarded and direct.
+# kubectl apply -k training/redteam
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: garak-scan
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: garak
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: garak
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              # CPU-only PyTorch first, so garak doesn't pull several GB of GPU libraries
+              pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+              pip install --no-cache-dir --quiet garak==0.17.1 s3fs==2026.9.0
+              exec bash /code/run_scan.sh
+          env:
+            - name: S3_ENDPOINT
+              value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          envFrom:
+            - secretRef:
+                name: checkpoint-s3
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 2560Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: reports
+              mountPath: /reports
+      volumes:
+        - name: code
+          configMap:
+            name: redteam-code
+        - name: reports
+          emptyDir:
+            sizeLimit: 256Mi

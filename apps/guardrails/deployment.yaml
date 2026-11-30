@@ -6,7 +6,8 @@ metadata:
   labels:
     app: guardrails
 spec:
-  replicas: 1
+  # Lab 60: napping (0) after Module 6, with Open WebUI; set back to 1 to wake it
+  replicas: 0
   selector:
     matchLabels:
       app: guardrails
