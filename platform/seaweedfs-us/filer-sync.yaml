@@ -1,0 +1,43 @@
+# Lab 69: keep /archive the same in both regions, in both directions (active-active).
+# A change on either side is copied to the other within seconds; progress is saved, so a restart resumes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: filer-sync
+  namespace: ai-data
+  labels:
+    app: filer-sync
+spec:
+  # One copy only: two sync processes would copy every change twice
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: filer-sync
+  template:
+    metadata:
+      labels:
+        app: filer-sync
+    spec:
+      containers:
+        - name: filer-sync
+          image: chrislusf/seaweedfs:4.55
+          command:
+            - weed
+          args:
+            - filer.sync
+            # Side A: the EU archive (Lab 67); side B: the US store
+            - -a=seaweedfs-ha-filer.ai-data.svc.cluster.local:8888
+            - -b=seaweedfs-us-all-in-one.ai-data.svc.cluster.local:8888
+            - -a.path=/archive
+            - -b.path=/archive
+            # Read and write file contents through each filer, not straight from the volume servers
+            - -a.filerProxy
+            - -b.filerProxy
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi

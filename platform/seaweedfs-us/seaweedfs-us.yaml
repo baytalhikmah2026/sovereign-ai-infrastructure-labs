@@ -1,0 +1,38 @@
+# Lab 69: the "US region" store: a third SeaweedFS 4.55 release, all-in-one, standing in for the
+# storage of Meridian Bank's US branch. It stays in sync with the EU archive through filer-sync.yaml.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: seaweedfs-us
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: seaweedfs-us
+  targetNamespace: ai-data
+  chart:
+    spec:
+      chart: seaweedfs
+      version: "4.55.0"
+      sourceRef:
+        kind: HelmRepository
+        name: seaweedfs
+  values:
+    # One Pod runs every part (as in Lab 39)
+    master:
+      enabled: false
+    volume:
+      enabled: false
+    filer:
+      enabled: false
+    allInOne:
+      enabled: true
+      data:
+        type: persistentVolumeClaim
+        size: 2Gi
+        storageClass: local-path
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 384Mi
