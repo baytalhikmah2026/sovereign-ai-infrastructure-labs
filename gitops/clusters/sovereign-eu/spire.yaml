@@ -1,0 +1,32 @@
+# Lab 54: SPIRE hands out workload identities (SPIFFE IDs); the demo apps use them for mTLS.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: spire
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./platform/spire
+  prune: true
+  wait: true
+  timeout: 15m
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: secretless
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/secretless
+  prune: true
+  dependsOn:
+    # ClusterSPIFFEID is a SPIRE type, and ai-data's network rules must exist first
+    - name: spire
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

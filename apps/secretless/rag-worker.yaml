@@ -1,0 +1,72 @@
+# Lab 54: the rag-worker, with no password or Secret: its identity comes from SPIRE.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rag-worker
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-worker
+  labels:
+    app: rag-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rag-worker
+  template:
+    metadata:
+      labels:
+        app: rag-worker
+        sovereign.local/spiffe: demo
+    spec:
+      serviceAccountName: rag-worker
+      initContainers:
+        # Native sidecar: starts first, keeps the identity files in /certs fresh
+        - name: spiffe-helper
+          image: ghcr.io/spiffe/spiffe-helper:0.12.4
+          restartPolicy: Always
+          args: ["-config", "/config/helper.conf"]
+          volumeMounts:
+            - name: spiffe-workload-api
+              mountPath: /spiffe-workload-api
+              readOnly: true
+            - name: certs
+              mountPath: /certs
+            - name: code
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: rag-worker
+          image: python:3.12-slim
+          command: ["sh", "-c", "until [ -s /certs/svid.pem ]; do sleep 1; done; exec python /app/client.py"]
+          volumeMounts:
+            - name: certs
+              mountPath: /certs
+              readOnly: true
+            - name: code
+              mountPath: /app
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 96Mi
+      volumes:
+        # The SPIRE agent's socket on this node, brought in by the SPIFFE CSI driver
+        - name: spiffe-workload-api
+          csi:
+            driver: csi.spiffe.io
+            readOnly: true
+        - name: certs
+          emptyDir:
+            medium: Memory
+        - name: code
+          configMap:
+            name: secretless-code

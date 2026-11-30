@@ -1,0 +1,84 @@
+# Lab 54: the model-store, with no password or Secret: its identity comes from SPIRE.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: model-store
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-store
+  labels:
+    app: model-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-store
+  template:
+    metadata:
+      labels:
+        app: model-store
+        sovereign.local/spiffe: demo
+    spec:
+      serviceAccountName: model-store
+      initContainers:
+        # Native sidecar: starts first, keeps the identity files in /certs fresh
+        - name: spiffe-helper
+          image: ghcr.io/spiffe/spiffe-helper:0.12.4
+          restartPolicy: Always
+          args: ["-config", "/config/helper.conf"]
+          volumeMounts:
+            - name: spiffe-workload-api
+              mountPath: /spiffe-workload-api
+              readOnly: true
+            - name: certs
+              mountPath: /certs
+            - name: code
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: model-store
+          image: python:3.12-slim
+          command: ["sh", "-c", "until [ -s /certs/svid.pem ]; do sleep 1; done; exec python /app/server.py"]
+          volumeMounts:
+            - name: certs
+              mountPath: /certs
+              readOnly: true
+            - name: code
+              mountPath: /app
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 96Mi
+      volumes:
+        # The SPIRE agent's socket on this node, brought in by the SPIFFE CSI driver
+        - name: spiffe-workload-api
+          csi:
+            driver: csi.spiffe.io
+            readOnly: true
+        - name: certs
+          emptyDir:
+            medium: Memory
+        - name: code
+          configMap:
+            name: secretless-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-store
+spec:
+  selector:
+    app: model-store
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443

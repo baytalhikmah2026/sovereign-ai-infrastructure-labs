@@ -1,0 +1,15 @@
+# Lab 54: SPIRE gives every Pod labelled sovereign.local/spiffe=demo in ai-data an identity
+# made of its namespace and service account. className links it to our SPIRE install.
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: ai-data-demo
+spec:
+  className: spire-server-spire
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}"
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: ai-data
+  podSelector:
+    matchLabels:
+      sovereign.local/spiffe: demo

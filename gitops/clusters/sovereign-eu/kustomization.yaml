@@ -29,3 +29,4 @@ resources:
   - envoy.yaml
   - argo-rollouts.yaml
   - istio.yaml
+  - spire.yaml

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-data
+resources:
+  - clusterspiffeid.yaml
+  - model-store.yaml
+  - rag-worker.yaml
+configMapGenerator:
+  - name: secretless-code
+    files:
+      - server.py
+      - client.py
+      - helper.conf

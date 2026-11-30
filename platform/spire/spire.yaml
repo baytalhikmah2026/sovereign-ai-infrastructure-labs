@@ -1,0 +1,68 @@
+# SPIRE v1.16.0 (Lab 54) from the SPIFFE project's hardened charts: CRDs first, then the
+# server, an agent on every node, the CSI driver and the controller manager.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: spiffe
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://spiffe.github.io/helm-charts-hardened/
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: spire-crds
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: spire-crds
+  targetNamespace: spire-server
+  install:
+    createNamespace: true
+  chart:
+    spec:
+      chart: spire-crds
+      version: "0.6.1"
+      sourceRef:
+        kind: HelmRepository
+        name: spiffe
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: spire
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: spire
+  targetNamespace: spire-server
+  dependsOn:
+    - name: spire-crds
+  chart:
+    spec:
+      chart: spire
+      version: "0.31.1"
+      sourceRef:
+        kind: HelmRepository
+        name: spiffe
+  values:
+    global:
+      spire:
+        # Every identity in our cluster starts with spiffe://sovereign.local/
+        trustDomain: sovereign.local
+        clusterName: sovereign
+    # Only needed when outside systems check our identities; not today
+    spiffe-oidc-discovery-provider:
+      enabled: false
+    # An agent and the CSI driver on every node, including the GPU node (taint from Lab 25)
+    spire-agent:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+    spiffe-csi-driver:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
