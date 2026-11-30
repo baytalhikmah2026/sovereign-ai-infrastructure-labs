@@ -25,3 +25,4 @@ resources:
   - triton.yaml
   - llama-cpp.yaml
   - mlflow.yaml
+  - router.yaml

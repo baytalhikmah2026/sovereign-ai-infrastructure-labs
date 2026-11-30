@@ -1,0 +1,65 @@
+# Lab 46: the semantic router in front of vLLM (one address, the right model per request).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: router
+  labels:
+    app: router
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: router
+  template:
+    metadata:
+      labels:
+        app: router
+    spec:
+      containers:
+        - name: router
+          image: docker.io/library/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec uvicorn app:app --app-dir /code --host 0.0.0.0 --port 8080
+          env:
+            - name: VLLM_URL
+              value: http://vllm.ai-serving.svc.cluster.local:8000
+            # The small sentence-meaning model (about 130 MB) is downloaded here at start
+            - name: FASTEMBED_CACHE_PATH
+              value: /cache/fastembed
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: code
+          configMap:
+            name: router-code
+        - name: cache
+          emptyDir:
+            sizeLimit: 512Mi
