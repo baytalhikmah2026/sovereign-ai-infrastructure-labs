@@ -1,0 +1,13 @@
+# kubectl apply -k training/parallel: the Job plus a ConfigMap with both Python files.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: parallel-code
+    files:
+      - tiny_gpt.py
+      - tp_pp_train.py
+generatorOptions:
+  disableNameSuffixHash: true

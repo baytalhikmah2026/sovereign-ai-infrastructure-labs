@@ -1,0 +1,39 @@
+# Lab 40: one Pod, two processes: first tensor parallel, then pipeline parallel training.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: parallel-train
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: train
+          image: docker.io/library/python:3.12-slim
+          workingDir: /code
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+              torchrun --nproc-per-node 2 tp_pp_train.py tp
+              torchrun --nproc-per-node 2 tp_pp_train.py pp
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: parallel-code
