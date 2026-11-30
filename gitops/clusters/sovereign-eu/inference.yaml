@@ -28,8 +28,6 @@ spec:
     namespace: flux-system
   timeout: 15m
   values:
-    # Napping until Module 5 (Lab 41) to leave memory for the GPU and training labs
-    replicaCount: 0
     model:
       maxModelLen: 4096
     # The front door is now the Traefik IngressRoute in platform/api-gateway (Lab 16)

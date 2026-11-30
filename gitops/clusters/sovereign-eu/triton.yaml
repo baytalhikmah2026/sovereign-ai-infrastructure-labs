@@ -1,0 +1,16 @@
+# Lab 41: Triton Inference Server in ai-serving, after the namespace and the network rules exist.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triton
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./platform/triton
+  prune: true
+  dependsOn:
+    - name: vllm-base
+    - name: network
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

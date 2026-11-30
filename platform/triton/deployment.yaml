@@ -1,0 +1,56 @@
+# Lab 41: NVIDIA Triton Inference Server 26.11 serving the fraud models from our own S3 storage.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triton
+  labels:
+    app: triton
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: triton
+  template:
+    metadata:
+      labels:
+        app: triton
+    spec:
+      nodeSelector:
+        sovereign.local/role: ml
+      containers:
+        - name: triton
+          image: nvcr.io/nvidia/tritonserver:26.11-py3
+          command:
+            - tritonserver
+            - --model-repository=s3://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333/models/triton
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          # Read-only S3 keys for the serving team (scripts/s3-user.sh, not in Git)
+          envFrom:
+            - secretRef:
+                name: models-s3
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: grpc
+              containerPort: 8001
+            - name: metrics
+              containerPort: 8002
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          startupProbe:
+            httpGet:
+              path: /v2/health/ready
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /v2/health/ready
+              port: http
+            periodSeconds: 10

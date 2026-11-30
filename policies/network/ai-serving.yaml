@@ -1,5 +1,6 @@
 # ai-serving: reachable from Traefik and from inside the namespace;
-# may call inside the namespace and download from the internet (model files).
+# may call inside the namespace, download from the internet (model files)
+# and read models from the S3 storage in ai-data (Lab 41).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -54,3 +55,21 @@ spec:
       ports:
         - protocol: TCP
           port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-model-storage
+  namespace: ai-serving
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-data
+      ports:
+        - protocol: TCP
+          port: 8333

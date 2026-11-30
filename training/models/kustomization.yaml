@@ -1,0 +1,12 @@
+# kubectl apply -k training/models: the export Job plus a ConfigMap with its script.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: export-code
+    files:
+      - export_fraud.py
+generatorOptions:
+  disableNameSuffixHash: true
