@@ -5,3 +5,5 @@ metadata:
   labels:
     # AI zone: covered by the default-deny network policy (Lab 18)
     sovereign.local/zone: ai
+    # Every new Pod here gets an Istio sidecar (Lab 51)
+    istio-injection: enabled

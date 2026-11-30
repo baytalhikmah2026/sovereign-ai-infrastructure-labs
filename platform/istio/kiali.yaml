@@ -1,0 +1,37 @@
+# Kiali v2.35.0 (Lab 51): a map of the mesh, drawn from Istio's metrics in our Prometheus.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: kiali
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://kiali.org/helm-charts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kiali-server
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: kiali-server
+  targetNamespace: istio-system
+  dependsOn:
+    - name: istiod
+  chart:
+    spec:
+      chart: kiali-server
+      version: "2.35.0"
+      sourceRef:
+        kind: HelmRepository
+        name: kiali
+  values:
+    # Lab only: no login screen (Kiali is reached through a port-forward)
+    auth:
+      strategy: anonymous
+    external_services:
+      prometheus:
+        url: http://kube-prometheus-stack-prometheus.observability:9090
+      grafana:
+        enabled: false

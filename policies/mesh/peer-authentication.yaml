@@ -1,0 +1,42 @@
+# Lab 51: inside ai-serving, every connection must be mutual TLS between sidecars (STRICT).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: ai-serving
+spec:
+  mtls:
+    mode: STRICT
+---
+# Two doors from outside the mesh stay open on one port each:
+# vLLM's port 8000 for Traefik, the API gateway (Lab 16), which has no sidecar.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: vllm-front-door
+  namespace: ai-serving
+spec:
+  selector:
+    matchLabels:
+      app: vllm
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8000:
+      mode: PERMISSIVE
+---
+# llama.cpp's port 8080 for the Argo Rollouts checks (Lab 50), which run outside the mesh.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: llama-cpp-checks
+  namespace: ai-serving
+spec:
+  selector:
+    matchLabels:
+      app: llama-cpp
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8080:
+      mode: PERMISSIVE

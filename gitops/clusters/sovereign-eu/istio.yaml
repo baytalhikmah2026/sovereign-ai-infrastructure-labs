@@ -1,0 +1,33 @@
+# Lab 51: the Istio service mesh (control plane, Kiali, metrics), then the mesh's security rules.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: istio
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./platform/istio
+  prune: true
+  wait: true
+  timeout: 15m
+  dependsOn:
+    # PodMonitor and ServiceMonitor come from kube-prometheus-stack (Lab 27)
+    - name: monitoring
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mesh-policies
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./policies/mesh
+  prune: true
+  dependsOn:
+    - name: istio
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai
