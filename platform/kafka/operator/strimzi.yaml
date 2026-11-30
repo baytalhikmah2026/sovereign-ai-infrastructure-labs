@@ -1,0 +1,34 @@
+# Strimzi 1.3.1 (Lab 63): the operator that runs Kafka for us in the kafka namespace.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: strimzi
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://strimzi.io/charts/
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: strimzi
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: strimzi
+  targetNamespace: kafka
+  chart:
+    spec:
+      chart: strimzi-kafka-operator
+      version: "1.3.1"
+      sourceRef:
+        kind: HelmRepository
+        name: strimzi
+  # The chart brings Strimzi's own resource types (Kafka, KafkaNodePool, KafkaTopic ...)
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  values:
+    # One operator; it watches its own namespace, kafka
+    replicas: 1

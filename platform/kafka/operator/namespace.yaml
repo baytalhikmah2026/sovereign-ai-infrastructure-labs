@@ -1,0 +1,5 @@
+# Lab 63: Kafka gets its own namespace, outside the AI zone (its operator talks to the Kubernetes API).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka

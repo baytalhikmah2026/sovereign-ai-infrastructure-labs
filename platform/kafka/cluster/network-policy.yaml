@@ -1,0 +1,20 @@
+# Lab 63: Kafka's namespace talks to itself, and accepts clients only from ai-data on 9092.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ai-data-clients
+  namespace: kafka
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-data
+      ports:
+        - protocol: TCP
+          port: 9092

@@ -1,0 +1,37 @@
+# Lab 63: the document system sends new documents. kubectl apply -k apps/ingest/demo
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: produce-documents
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: produce
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet confluent-kafka==2.16.2
+              exec python /code/produce.py "$EXTRA_DOCS"
+          env:
+            # How many extra branch notices to send after the six policies
+            - name: EXTRA_DOCS
+              value: "0"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: produce-code

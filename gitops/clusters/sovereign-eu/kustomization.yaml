@@ -34,3 +34,5 @@ resources:
   - falco.yaml
   - guardrails.yaml
   - milvus.yaml
+  - kafka.yaml
+  - ingest.yaml

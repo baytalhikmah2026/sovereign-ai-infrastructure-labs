@@ -1,0 +1,12 @@
+# kubectl apply -k apps/ingest/demo: one batch of documents into Kafka (not in Flux).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-data
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: produce-code
+    files:
+      - produce.py
+generatorOptions:
+  disableNameSuffixHash: true

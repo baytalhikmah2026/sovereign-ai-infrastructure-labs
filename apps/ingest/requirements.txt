@@ -1,0 +1,3 @@
+confluent-kafka==2.16.2
+pymilvus==3.0.3
+fastembed==0.9.1

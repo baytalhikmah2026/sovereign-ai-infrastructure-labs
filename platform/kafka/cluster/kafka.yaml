@@ -1,0 +1,89 @@
+# Lab 63: one small Kafka 4.3.2 node (KRaft: it is its own controller), and the bank's documents topic.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: bank-kafka
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+        class: local-path
+        deleteClaim: false
+        kraftMetadata: shared
+  jvmOptions:
+    -Xms: 512m
+    -Xmx: 512m
+  resources:
+    requests:
+      cpu: 200m
+      memory: 768Mi
+    limits:
+      memory: 1Gi
+  template:
+    pod:
+      # Allowed on the GPU node too (taint from Lab 25), where there is room next to Milvus
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: bank-kafka
+  namespace: kafka
+spec:
+  kafka:
+    version: 4.3.2
+    metadataVersion: 4.3-IV0
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+        # Strimzi writes its own network rule for this port: only ai-data and Kafka's own Pods
+        networkPolicyPeers:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ai-data
+          - podSelector: {}
+    # One node, so every internal topic keeps one copy
+    config:
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+  entityOperator:
+    # Turns KafkaTopic resources into real topics
+    topicOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
+        limits:
+          memory: 384Mi
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: bank-documents
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: bank-kafka
+spec:
+  partitions: 3
+  replicas: 1
+  config:
+    # Keep messages for 7 days, so a slow reader can always catch up
+    retention.ms: 604800000

@@ -1,0 +1,48 @@
+# Lab 63: the ingest worker: Kafka topic bank-documents -> embeddings -> Milvus bank_docs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest
+  labels:
+    app: ingest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ingest
+  template:
+    metadata:
+      labels:
+        app: ingest
+    spec:
+      containers:
+        - name: ingest
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec python -u /code/consumer.py
+          env:
+            - name: FASTEMBED_CACHE_PATH
+              value: /cache/fastembed
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: code
+          configMap:
+            name: ingest-code
+        - name: cache
+          emptyDir:
+            sizeLimit: 512Mi
