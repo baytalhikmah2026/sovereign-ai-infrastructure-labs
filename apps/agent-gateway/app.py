@@ -1,23 +1,27 @@
-"""Meridian Bank's agent gateway (Labs 73-76).
+"""Meridian Bank's agent gateway (Labs 73-79).
 
 One MCP host for every agent: it connects to the MCP servers listed in servers.json,
 builds one catalogue of approved tools named "<server>__<tool>", and routes each tool call
 to the server that owns it. /ask runs the native agent loop (Lab 74): model, tools, model ...
 until the model answers or the step limit is reached. Every call is checked against its
 contract in contracts.py (Lab 75), and the model gets a chance to correct bad arguments.
-With a session_id, conversations are remembered in Redis (Lab 76).
+With a session_id, conversations are remembered in Redis (Lab 76). Each agent (X-Agent-Id)
+has a budget of requests and model tokens, and a circuit breaker protects the model (Lab 79).
 """
 
 import json
 import logging
+import math
 import os
 import time
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 
 import httpx
 import redis.asyncio as redis
 from contracts import CONTRACTS
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
+from governor import CircuitBreaker, Governor
 from mcp import Client
 from mcp.types import TextContent
 from pydantic import BaseModel, Field, ValidationError
@@ -38,6 +42,8 @@ SESSION_TTL = int(os.environ.get("SESSION_TTL", "1800"))
 # Only the latest 12 messages (6 questions and answers) and 20 tool calls are kept
 KEEP_MESSAGES = 12
 KEEP_TOOL_LOG = 20
+# Budgets per agent (Lab 79)
+LIMITS_FILE = os.environ.get("LIMITS_FILE", "/config/limits.json")
 SYSTEM_PROMPT = (
     "You are Meridian Bank's assistant. Use the tools to look up facts; never invent account "
     "data, rates or fees. Answer briefly and mention the numbers you used."
@@ -84,10 +90,27 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Meridian agent gateway", lifespan=lifespan)
-llm = httpx.AsyncClient(base_url=VLLM_URL, timeout=300)
+# Lab 79: give up connecting after 5 seconds, so a missing model is noticed quickly
+llm = httpx.AsyncClient(base_url=VLLM_URL, timeout=httpx.Timeout(300, connect=5))
 memory = redis.Redis(
     host=REDIS_HOST, port=6379, db=REDIS_DB, password=os.environ.get("REDIS_PASSWORD"), decode_responses=True
 )
+governor = Governor(memory, LIMITS_FILE)
+breaker = CircuitBreaker()
+# Model tokens used while answering the current request
+tokens_used: ContextVar[int] = ContextVar("tokens_used", default=0)
+AgentId = Header("anonymous", alias="X-Agent-Id", pattern=r"^[a-z0-9-]{3,40}$")
+
+
+async def check_budget(agent: str) -> None:
+    """Refuse with 429 and a Retry-After when the agent has used its requests or tokens for now."""
+    for kind, cost in (("tokens", 0), ("requests", 1)):
+        allowed, _, wait = await governor.take(agent, kind, cost)
+        if not allowed:
+            log.warning("AUDIT throttled agent=%s budget=%s wait=%.1fs", agent, kind, wait)
+            raise HTTPException(
+                429, f"Agent {agent} is over its {kind} budget.", headers={"Retry-After": str(math.ceil(wait))}
+            )
 
 
 class ToolCall(BaseModel):
@@ -223,14 +246,32 @@ async def chat(messages: list[dict], tools: list[dict] | None) -> dict:
     if tools:
         body["tools"] = tools
         body["tool_choice"] = "auto"
-    response = await llm.post("/v1/chat/completions", json=body)
-    response.raise_for_status()
-    return response.json()["choices"][0]["message"]
+    if not breaker.allow():
+        raise HTTPException(503, "The model is resting after repeated failures; try again in a moment.")
+    try:
+        response = await llm.post("/v1/chat/completions", json=body)
+        response.raise_for_status()
+    except httpx.HTTPError as error:
+        breaker.failure()
+        log.warning("model call failed (%s), circuit is %s", type(error).__name__, breaker.state())
+        raise HTTPException(502, "The model server did not answer.") from error
+    breaker.success()
+    data = response.json()
+    tokens_used.set(tokens_used.get() + data.get("usage", {}).get("total_tokens", 0))
+    return data["choices"][0]["message"]
 
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok", "tools": len(catalogue)}
+    return {"status": "ok", "tools": len(catalogue), "circuit": breaker.state()}
+
+
+@app.get("/budget/{agent}")
+async def budget(agent: str):
+    """What an agent has left right now (taking nothing)."""
+    _, requests_left, _ = await governor.take(agent, "requests", 0)
+    _, tokens_left, _ = await governor.take(agent, "tokens", 0)
+    return {"agent": agent, "limits": governor.limits_for(agent), "requests_left": requests_left, "tokens_left": tokens_left}
 
 
 @app.get("/tools")
@@ -246,7 +287,8 @@ async def reload():
 
 
 @app.post("/call")
-async def call(request: ToolCall):
+async def call(request: ToolCall, agent: str = AgentId):
+    await check_budget(agent)
     return await call_tool(request.tool, request.arguments)
 
 
@@ -311,9 +353,17 @@ async def run_agent(
 
 
 @app.post("/ask")
-async def ask(request: Question):
+async def ask(request: Question, agent: str = AgentId):
+    await check_budget(agent)
     history = await load_history(request.session_id)
-    result = await run_agent(request.question, request.max_steps, history, request.use_tools)
+    tokens_used.set(0)
+    try:
+        result = await run_agent(request.question, request.max_steps, history, request.use_tools)
+    finally:
+        # Charge what the model really used, even if the answer failed half-way
+        await governor.take(agent, "tokens", tokens_used.get(), force=True)
+    result["agent"] = agent
+    result["tokens_used"] = tokens_used.get()
     if request.session_id:
         await save_turn(request.session_id, request.question, result["answer"] or "", result["trace"])
         result["session_id"] = request.session_id

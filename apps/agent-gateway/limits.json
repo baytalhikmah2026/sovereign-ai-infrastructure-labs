@@ -1,0 +1,8 @@
+{
+  "default": {"requests_per_minute": 10, "tokens_per_minute": 6000},
+  "agents": {
+    "webhook-reviewer": {"requests_per_minute": 20, "tokens_per_minute": 20000},
+    "swarm": {"requests_per_minute": 120, "tokens_per_minute": 60000},
+    "intern": {"requests_per_minute": 3, "tokens_per_minute": 3000}
+  }
+}

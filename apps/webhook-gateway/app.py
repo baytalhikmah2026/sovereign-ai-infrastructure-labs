@@ -70,8 +70,15 @@ async def review_pull_request(repo: str, number: int, title: str, link: str) -> 
             "say what it changes and any risk you see.\n\n"
             f"Title: {title}\n\n{diff[:MAX_DIFF]}"
         )
-        # Text from outside (a pull request) never gets tools: the model can only read and write
-        answer = (await client.post(f"{AGENT_URL}/ask", json={"question": question, "max_steps": 1, "use_tools": False})).json()
+        # Text from outside (a pull request) never gets tools: the model can only read and write.
+        # Lab 79: the reviewer has its own, larger budget at the agent gateway
+        answer = (
+            await client.post(
+                f"{AGENT_URL}/ask",
+                json={"question": question, "max_steps": 1, "use_tools": False},
+                headers={"X-Agent-Id": "webhook-reviewer"},
+            )
+        ).json()
         review = answer.get("answer") or "The reviewer could not produce an answer."
         comment = f"**Agent review**\n\n{review}\n\n_Automated first look. A person still approves the merge._"
         await client.post(f"{GITEA_URL}/api/v1/repos/{repo}/issues/{number}/comments", headers=gitea, json={"body": comment})

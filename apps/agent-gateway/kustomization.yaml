@@ -9,8 +9,11 @@ configMapGenerator:
     files:
       - app.py
       - contracts.py
+      - governor.py
       - requirements.txt
-  # Which MCP servers the gateway uses, and which of their tools agents may call
+  # Which MCP servers the gateway uses, which of their tools agents may call (Lab 73),
+  # and each agent's budget (Lab 79)
   - name: agent-gateway-config
     files:
       - servers.json
+      - limits.json
