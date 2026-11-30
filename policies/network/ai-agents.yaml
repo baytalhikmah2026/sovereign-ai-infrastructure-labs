@@ -131,3 +131,51 @@ spec:
       ports:
         - protocol: TCP
           port: 443
+---
+# Gitea (namespace platform) delivers webhooks to the webhook gateway (Lab 78).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-webhooks-from-gitea
+  namespace: ai-agents
+spec:
+  podSelector:
+    matchLabels:
+      app: webhook-gateway
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gitea
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# The webhook gateway reads changes and posts comments through Gitea's API (Lab 78).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gitea-api
+  namespace: ai-agents
+spec:
+  podSelector:
+    matchLabels:
+      app: webhook-gateway
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gitea
+      ports:
+        - protocol: TCP
+          port: 3000

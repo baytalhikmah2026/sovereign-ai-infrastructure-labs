@@ -47,3 +47,4 @@ resources:
   - mcp-rates.yaml
   - agent-gateway.yaml
   - mcp-sandbox.yaml
+  - webhooks.yaml

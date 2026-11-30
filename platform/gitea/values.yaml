@@ -19,6 +19,9 @@ gitea:
       TYPE: level
     service:
       DISABLE_REGISTRATION: true
+    # Lab 78: Gitea may deliver webhooks to services inside the cluster
+    webhook:
+      ALLOWED_HOST_LIST: "*.svc.cluster.local"
 
 valkey-cluster:
   enabled: false

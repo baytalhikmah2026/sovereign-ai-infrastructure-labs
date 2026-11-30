@@ -100,6 +100,8 @@ class Question(BaseModel):
     max_steps: int = Field(MAX_STEPS, ge=1, le=MAX_STEPS)
     # Optional: the same session_id on several questions makes a conversation (Lab 76)
     session_id: str | None = Field(None, pattern=r"^[a-z0-9-]{4,40}$")
+    # Lab 78: a caller that passes in text from outside (like a pull request) asks without tools
+    use_tools: bool = True
 
 
 def session_key(session_id: str) -> str:
@@ -248,11 +250,13 @@ async def call(request: ToolCall):
     return await call_tool(request.tool, request.arguments)
 
 
-async def run_agent(question: str, max_steps: int, history: list[dict] | None = None) -> dict:
+async def run_agent(
+    question: str, max_steps: int, history: list[dict] | None = None, use_tools: bool = True
+) -> dict:
     """The native agent loop (Lab 74): every step is visible in the trace, nothing is hidden."""
     started = time.perf_counter()
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, *(history or []), {"role": "user", "content": question}]
-    tools = openai_tools()
+    tools = openai_tools() if use_tools else None
     trace = []
     corrections = 0
     for step in range(1, max_steps + 1):
@@ -309,7 +313,7 @@ async def run_agent(question: str, max_steps: int, history: list[dict] | None = 
 @app.post("/ask")
 async def ask(request: Question):
     history = await load_history(request.session_id)
-    result = await run_agent(request.question, request.max_steps, history)
+    result = await run_agent(request.question, request.max_steps, history, request.use_tools)
     if request.session_id:
         await save_turn(request.session_id, request.question, result["answer"] or "", result["trace"])
         result["session_id"] = request.session_id
