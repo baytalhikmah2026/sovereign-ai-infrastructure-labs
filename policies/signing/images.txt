@@ -1,0 +1,2 @@
+registry.sovereign.local/sovereign/python:3.12-slim
+registry.sovereign.local/karpenter/kwok:v1.15.1

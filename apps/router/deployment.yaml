@@ -17,7 +17,8 @@ spec:
     spec:
       containers:
         - name: router
-          image: docker.io/library/python:3.12-slim
+          # Lab 56: our signed copy in the bank's own registry
+          image: registry.sovereign.local/sovereign/python:3.12-slim
           command:
             - bash
             - -c
