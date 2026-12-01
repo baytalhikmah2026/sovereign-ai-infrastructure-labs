@@ -19,3 +19,10 @@ configMapGenerator:
     files:
       - servers.json
       - limits.json
+# Lab 92: EU AI Act risk tier and purpose, on the workload and on its Pods
+labels:
+  - pairs:
+      ai.meridian.bank/risk-tier: limited
+    includeTemplates: true
+commonAnnotations:
+  ai.meridian.bank/purpose: "Agent loop that answers staff questions about accounts, fees and rates"

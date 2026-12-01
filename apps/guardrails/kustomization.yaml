@@ -9,3 +9,10 @@ configMapGenerator:
     files:
       - config.yml
       - prompts.yml
+# Lab 92: EU AI Act risk tier and purpose, on the workload and on its Pods
+labels:
+  - pairs:
+      ai.meridian.bank/risk-tier: minimal
+    includeTemplates: true
+commonAnnotations:
+  ai.meridian.bank/purpose: "Checks chat messages for prompt injection and unsafe content"

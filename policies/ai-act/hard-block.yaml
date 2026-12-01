@@ -1,0 +1,41 @@
+# Lab 92: the hard block. In the AI service namespaces:
+# - a Pod marked prohibited (EU AI Act Article 5) never starts;
+# - a Pod that asks for a GPU must say which AI risk tier it is, or it gets no GPU at all.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: ai-act-hard-block
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["ai-serving", "ai-agents"]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: labels
+      expression: object.metadata.?labels.orValue({})
+    - name: tier
+      expression: >-
+        'ai.meridian.bank/risk-tier' in variables.labels ?
+        variables.labels['ai.meridian.bank/risk-tier'] : ''
+    - name: wantsGpu
+      expression: >-
+        object.spec.containers.exists(c, has(c.resources) && has(c.resources.limits) &&
+        c.resources.limits.exists(k, k.endsWith('/gpu')))
+  validations:
+    - expression: variables.tier != 'prohibited'
+      messageExpression: >-
+        'EU AI Act Article 5: Pod ' + object.metadata.name +
+        ' is marked prohibited and may not run'
+    - expression: "!variables.wantsGpu || variables.tier in ['minimal', 'limited', 'high']"
+      messageExpression: >-
+        'Pod ' + object.metadata.name + ' asks for a GPU but declares no AI risk tier ' +
+        '(ai.meridian.bank/risk-tier: minimal, limited or high)'

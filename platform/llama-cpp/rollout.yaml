@@ -6,6 +6,8 @@ metadata:
   name: llama-cpp
   labels:
     app: llama-cpp
+    # Lab 92: EU AI Act risk tier (on its Pods too, below)
+    ai.meridian.bank/risk-tier: limited
 spec:
   # One server: during a switch, the old (blue) and new (green) versions run side by side
   # Lab 61: napping (0) during Module 7; set back to 1 to wake it
@@ -30,6 +32,9 @@ spec:
     metadata:
       labels:
         app: llama-cpp
+        ai.meridian.bank/risk-tier: limited
+      annotations:
+        ai.meridian.bank/purpose: "Second chat model server (Qwen3 GGUF on the CPU)"
     spec:
       # sovereign-02 is marked for GPU work only (Lab 25); llama.cpp may use it too
       tolerations:

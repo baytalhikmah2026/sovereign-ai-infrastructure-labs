@@ -9,3 +9,10 @@ configMapGenerator:
     files:
       - app.py
       - requirements.txt
+# Lab 92: EU AI Act risk tier and purpose, on the workload and on its Pods
+labels:
+  - pairs:
+      ai.meridian.bank/risk-tier: not-ai
+    includeTemplates: true
+commonAnnotations:
+  ai.meridian.bank/purpose: "Slack and Jira stand-ins for the webhook demos"

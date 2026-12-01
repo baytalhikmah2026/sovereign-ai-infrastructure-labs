@@ -1,0 +1,32 @@
+# Lab 92: every Pod in the bank's AI service namespaces declares its EU AI Act risk tier.
+# Audit only: a missing or unknown tier is written into a PolicyReport, nothing is blocked.
+# not-ai marks a supporting part (a proxy, a tool server) that is outside the AI Act.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: ai-act-risk-tier-declared
+spec:
+  validationActions:
+    - Audit
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["ai-serving", "ai-agents"]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: labels
+      expression: object.metadata.?labels.orValue({})
+  validations:
+    - expression: >-
+        'ai.meridian.bank/risk-tier' in variables.labels &&
+        variables.labels['ai.meridian.bank/risk-tier'] in
+        ['minimal', 'limited', 'high', 'prohibited', 'not-ai']
+      messageExpression: >-
+        'Pod ' + object.metadata.name + ' has no EU AI Act risk tier: add the label ' +
+        'ai.meridian.bank/risk-tier (minimal, limited, high, prohibited or not-ai)'

@@ -51,3 +51,4 @@ resources:
   - observability.yaml
   - chaos-mesh.yaml
   - runbook-bot.yaml
+  - ai-act.yaml

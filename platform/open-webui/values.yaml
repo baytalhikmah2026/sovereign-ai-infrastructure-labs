@@ -11,6 +11,12 @@ openaiBaseApiUrl: "http://envoy.ai-serving.svc.cluster.local:8100/v1"
 # Lab 59: the chat app stays outside the mesh, like Traefik, which reaches it from outside
 podAnnotations:
   sidecar.istio.io/inject: "false"
+  # Lab 92: what this AI system is for (EU AI Act register)
+  ai.meridian.bank/purpose: "Staff chat window (Meridian Bank Assistant)"
+
+# Lab 92: EU AI Act risk tier: a chat with people, so they must know it's an AI (Article 50)
+podLabels:
+  ai.meridian.bank/risk-tier: limited
 
 extraEnvVars:
   - name: OPENAI_API_KEY

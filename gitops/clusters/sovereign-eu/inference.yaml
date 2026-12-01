@@ -49,6 +49,27 @@ spec:
     # The front door is now the Traefik IngressRoute in platform/api-gateway (Lab 16)
     ingress:
       enabled: false
+  # Lab 92: EU AI Act risk tier and purpose, added to the chart's Deployment and its Pods
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: vllm
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: vllm
+                labels:
+                  ai.meridian.bank/risk-tier: limited
+              spec:
+                template:
+                  metadata:
+                    labels:
+                      ai.meridian.bank/risk-tier: limited
+                    annotations:
+                      ai.meridian.bank/purpose: "Main language model server for the staff assistant and the agents"
   install:
     remediation:
       retries: 2
