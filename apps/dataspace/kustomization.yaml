@@ -1,0 +1,18 @@
+# Lab 93: two dataspace connectors with one code. Identities (Secrets) are made by hand with issue.py.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dataspace
+resources:
+  - namespace.yaml
+  - meridian.yaml
+  - lumen.yaml
+configMapGenerator:
+  - name: connector-code
+    files:
+      - connector.py
+      - dsp.py
+      - requirements.txt
+  # The authority's public key (written by issue.py): every connector trusts what it signed
+  - name: trust-anchor
+    files:
+      - trust-anchor.json

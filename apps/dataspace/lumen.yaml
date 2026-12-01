@@ -1,0 +1,83 @@
+# Lab 93: Lumen Bank's connector, the consumer: a partner bank that wants Meridian's fraud rates.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lumen-connector
+  labels:
+    app: lumen-connector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lumen-connector
+  template:
+    metadata:
+      labels:
+        app: lumen-connector
+    spec:
+      containers:
+        - name: connector
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec uvicorn connector:app --app-dir /code --host 0.0.0.0 --port 8080
+          env:
+            - name: PARTICIPANT
+              value: lumen
+            - name: CATALOG
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 160Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: trust
+              mountPath: /trust
+            - name: identity
+              mountPath: /identity
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: connector-code
+        - name: trust
+          configMap:
+            name: trust-anchor
+        # Made on sovereign-01 with issue.py and kubectl create secret (never in Git)
+        - name: identity
+          secret:
+            secretName: lumen-identity
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumen-connector
+spec:
+  selector:
+    app: lumen-connector
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

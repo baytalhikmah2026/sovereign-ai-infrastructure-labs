@@ -1,0 +1,9 @@
+{
+  "issuer": "did:web:authority.dataspace.meridian.local",
+  "kid": "did:web:authority.dataspace.meridian.local#key-1",
+  "publicKeyJwk": {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "7NdDp35ErNsAXCxQ6qrhhXFpfFK1X_3DTU6tRyfY0AQ"
+  }
+}

@@ -1,0 +1,5 @@
+# Lab 93: the dataspace, where Meridian Bank and its partners exchange data under contracts.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dataspace

@@ -52,3 +52,4 @@ resources:
   - chaos-mesh.yaml
   - runbook-bot.yaml
   - ai-act.yaml
+  - dataspace.yaml
