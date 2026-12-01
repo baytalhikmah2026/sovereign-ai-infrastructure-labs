@@ -1,0 +1,9 @@
+# kubectl --kubeconfig ~/.kube/karmada.config apply -k federation/branch-portal
+# (applied to Karmada's API, not to a cluster; Karmada places the copies)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - propagation.yaml
+  - override.yaml

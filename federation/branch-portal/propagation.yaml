@@ -1,0 +1,19 @@
+# Lab 91: where the portal runs. Both regions get the Deployment and the Service.
+apiVersion: policy.karmada.io/v1alpha1
+kind: PropagationPolicy
+metadata:
+  name: branch-portal
+  namespace: meridian-portal
+spec:
+  resourceSelectors:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: branch-portal
+    - apiVersion: v1
+      kind: Service
+      name: branch-portal
+  placement:
+    clusterAffinity:
+      clusterNames:
+        - sovereign-eu
+        - sovereign-us

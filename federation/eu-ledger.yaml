@@ -1,0 +1,28 @@
+# Lab 91: EU-only data stays EU-only, also under federation. The ConfigMap and its policy
+# name one cluster; nothing about it ever reaches sovereign-us.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eu-customer-ledger-index
+  namespace: meridian-portal
+  labels:
+    sovereign.local/residency: eu
+data:
+  note: "Index of EU customer ledgers. Must never leave the EU region."
+---
+apiVersion: policy.karmada.io/v1alpha1
+kind: PropagationPolicy
+metadata:
+  name: eu-only-data
+  namespace: meridian-portal
+spec:
+  resourceSelectors:
+    - apiVersion: v1
+      kind: ConfigMap
+      labelSelector:
+        matchLabels:
+          sovereign.local/residency: eu
+  placement:
+    clusterAffinity:
+      clusterNames:
+        - sovereign-eu

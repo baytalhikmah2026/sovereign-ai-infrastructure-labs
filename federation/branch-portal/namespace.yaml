@@ -1,0 +1,5 @@
+# Lab 91: the branch portal's namespace. Karmada copies namespaces to every member by itself.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: meridian-portal

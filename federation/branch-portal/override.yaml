@@ -1,0 +1,23 @@
+# Lab 91: what differs in the US branch: its own name on the page, and one copy instead of two.
+apiVersion: policy.karmada.io/v1alpha1
+kind: OverridePolicy
+metadata:
+  name: branch-portal-us
+  namespace: meridian-portal
+spec:
+  resourceSelectors:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: branch-portal
+  overrideRules:
+    - targetCluster:
+        clusterNames:
+          - sovereign-us
+      overriders:
+        plaintext:
+          - path: /spec/replicas
+            operator: replace
+            value: 1
+          - path: /spec/template/spec/containers/0/args/3
+            operator: replace
+            value: Meridian branch portal (US)

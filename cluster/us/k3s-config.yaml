@@ -1,0 +1,13 @@
+# K3s settings for sovereign-us, Meridian Bank's second region (Lab 91).
+# A small single-server cluster with K3s's own network (flannel) and network policies.
+# Its Pod and Service ranges differ from sovereign-eu's, so the two can be linked later (Lab 95).
+node-name: sovereign-us
+write-kubeconfig-mode: "0644"
+tls-san:
+  - sovereign-us
+cluster-cidr: 10.52.0.0/16
+service-cidr: 10.53.0.0/16
+cluster-dns: 10.53.0.10
+node-label:
+  - topology.kubernetes.io/region=us
+  - sovereign.local/role=general
