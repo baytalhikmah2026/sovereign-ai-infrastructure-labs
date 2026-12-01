@@ -41,6 +41,13 @@ spec:
           label: grafana_dashboard
           labelValue: "1"
           searchNamespace: ALL
+      # Lab 82: logs from Loki (Lab 19) next to the metrics; the fixed uid lets dashboards point at it
+      additionalDataSources:
+        - name: Loki
+          type: loki
+          uid: loki
+          url: http://loki.observability.svc.cluster.local:3100
+          access: proxy
       resources:
         requests:
           cpu: 50m

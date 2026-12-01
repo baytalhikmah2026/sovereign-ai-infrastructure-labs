@@ -4,3 +4,14 @@ resources:
   - monitors/vllm.yaml
   - monitors/agent-gateway.yaml
   - rules/platform-alerts.yaml
+# Lab 82: dashboards as ConfigMaps; Grafana's sidecar loads every ConfigMap with this label
+configMapGenerator:
+  - name: meridian-dashboards
+    namespace: observability
+    files:
+      - dashboards/gpu-fleet.json
+      - dashboards/model-latency.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
