@@ -161,3 +161,25 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
+---
+# Lab 90: the DORA report (observability) stores its PDF in S3 (bucket compliance).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-reports-from-observability
+  namespace: ai-data
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app: dora-report
+      ports:
+        - protocol: TCP
+          port: 8333

@@ -1,0 +1,53 @@
+# Lab 90: the DORA report, once a month at 06:00 UTC on the 1st (and by hand any time with
+# kubectl create job --from=cronjob/dora-report ...). The PDF goes to s3://compliance/dora/.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dora-report
+  namespace: observability
+spec:
+  schedule: "0 6 1 * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: dora-report
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: report
+              image: registry.sovereign.local/sovereign/python:3.12-slim
+              command:
+                - bash
+                - -c
+                - |
+                  set -e
+                  pip install --no-cache-dir --quiet reportlab==5.1.0 httpx==0.29.0 s3fs==2026.9.0 fsspec==2026.9.0
+                  python /code/report.py
+              env:
+                - name: S3_ENDPOINT
+                  value: http://seaweedfs-all-in-one.ai-data.svc.cluster.local:8333
+                - name: REPORT_DAYS
+                  value: "1"
+              # Keys of the S3 user "compliance" (made by hand with scripts/s3-user.sh)
+              envFrom:
+                - secretRef:
+                    name: compliance-s3
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 384Mi
+              volumeMounts:
+                - name: code
+                  mountPath: /code
+          volumes:
+            - name: code
+              configMap:
+                name: dora-report-code

@@ -8,7 +8,8 @@ metadata:
   labels:
     app: jaeger
 spec:
-  replicas: 1
+  # Lab 90: napping (0) to keep memory free for Module 10; set back to 1 to wake it
+  replicas: 0
   strategy:
     type: Recreate
   selector:

@@ -270,3 +270,27 @@ spec:
     - ports:
         - protocol: TCP
           port: 6443
+---
+# Lab 90: the DORA report (observability) reads the runbook bot's incident log.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-reports-from-observability
+  namespace: ai-agents
+spec:
+  podSelector:
+    matchLabels:
+      app: runbook-bot
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app: dora-report
+      ports:
+        - protocol: TCP
+          port: 8080

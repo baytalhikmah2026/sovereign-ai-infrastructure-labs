@@ -5,6 +5,8 @@ resources:
   - monitors/agent-gateway.yaml
   - rules/platform-alerts.yaml
   - rules/cost-per-token.yaml
+  - rules/dora.yaml
+  - reports/dora-report.yaml
   - tracing/collector.yaml
   - tracing/jaeger.yaml
 # Lab 82: dashboards as ConfigMaps; Grafana's sidecar loads every ConfigMap with this label
@@ -15,6 +17,7 @@ configMapGenerator:
       - dashboards/gpu-fleet.json
       - dashboards/model-latency.json
       - dashboards/cost-per-token.json
+      - dashboards/dora.json
     options:
       labels:
         grafana_dashboard: "1"
@@ -24,3 +27,10 @@ configMapGenerator:
     namespace: observability
     files:
       - config.yaml=tracing/collector-config.yaml
+  # Lab 90: the DORA report script (no hash: the CronJob always uses the newest)
+  - name: dora-report-code
+    namespace: observability
+    files:
+      - reports/report.py
+    options:
+      disableNameSuffixHash: true

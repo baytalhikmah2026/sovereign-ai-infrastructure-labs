@@ -1,0 +1,33 @@
+# Lab 90: the numbers a DORA resilience report needs (EU Digital Operational Resilience Act).
+# Prometheus keeps 3 days in this lab, so the windows are one day; a bank would keep a year.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dora
+  namespace: observability
+spec:
+  groups:
+    - name: dora
+      interval: 1m
+      rules:
+        # 1 when the service answers Prometheus, 0 when it doesn't (per service, not per Pod)
+        - record: meridian:service_up
+          expr: |
+            max by (service) (up{namespace=~"ai-serving|ai-agents", service=~"vllm|agent-gateway"})
+        # Share of the last day the service was up (0 to 1). Calculated from the raw "up"
+        # series (a subquery, one point per minute), so it covers the whole day, also the
+        # hours before this rule existed
+        - record: meridian:service_availability:ratio_1d
+          expr: |
+            avg_over_time(
+              (max by (service) (up{namespace=~"ai-serving|ai-agents", service=~"vllm|agent-gateway"}))[1d:1m]
+            )
+        # Share of customer questions answered over the last day (0 to 1)
+        - record: meridian:ask_success:ratio_1d
+          expr: |
+            sum(increase(gateway_asks_total{outcome="answered"}[1d]))
+            / sum(increase(gateway_asks_total[1d]))
+        # Alerts firing right now (the always-on test alerts left out)
+        - record: meridian:open_incidents
+          expr: |
+            count(ALERTS{alertstate="firing", alertname!~"Watchdog|InfoInhibitor"}) or vector(0)
