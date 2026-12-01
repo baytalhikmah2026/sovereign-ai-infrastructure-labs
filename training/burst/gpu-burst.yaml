@@ -1,4 +1,5 @@
-# A sudden burst of GPU work for Karpenter's node pool (Lab 30): starts with 0 workers.
+# A sudden burst of GPU work for Karpenter's node pools (Lab 30): starts with 0 workers.
+# Lab 86: batch work that can live on spot nodes, so it may land in either pool.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,9 +15,10 @@ spec:
       labels:
         app: gpu-burst
     spec:
-      # Only on nodes from Karpenter's GPU pool
+      # Only on nodes from Karpenter's GPU pools (Lab 86: spot first, on-demand as fallback)
       nodeSelector:
-        karpenter.sh/nodepool: gpu-fleet
+        sovereign.local/gpu-vendor: nvidia-sim
+      terminationGracePeriodSeconds: 30
       tolerations:
         - key: nvidia.com/gpu
           operator: Exists

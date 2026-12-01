@@ -1,0 +1,98 @@
+# Meridian Bank's GPU node pools (Lab 30, split in Lab 86): cheap spot capacity first,
+# a small on-demand pool as the safe base and the fallback. Karpenter tries the pool with
+# the higher weight first; a pool that reaches its limit hands new work to the next one.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: gpu-spot
+spec:
+  weight: 50
+  template:
+    metadata:
+      labels:
+        sovereign.local/gpu-vendor: nvidia-sim
+    spec:
+      requirements:
+        - key: karpenter.kwok.sh/instance-family
+          operator: In
+          values: ["l4"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+      taints:
+        - key: nvidia.com/gpu
+          value: present
+          effect: NoSchedule
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      expireAfter: 720h
+  # At most 4 spot GPUs; beyond that, work spills over to the on-demand pool
+  # (the ai-training quota of Lab 26 allows 3 GPUs at a time anyway)
+  limits:
+    nvidia.com/gpu: "4"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 30s
+    budgets:
+      # Never take away more than a fifth of the spot nodes at once
+      - nodes: "20%"
+      # Weekdays 08:00-18:00 (UTC): no repacking of busy nodes, only empty ones may go
+      - nodes: "0"
+        schedule: "0 8 * * mon-fri"
+        duration: 10h
+        reasons:
+          - Underutilized
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: gpu-on-demand
+spec:
+  weight: 10
+  template:
+    metadata:
+      labels:
+        sovereign.local/gpu-vendor: nvidia-sim
+    spec:
+      requirements:
+        - key: karpenter.kwok.sh/instance-family
+          operator: In
+          values: ["l4"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+      taints:
+        - key: nvidia.com/gpu
+          value: present
+          effect: NoSchedule
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+      expireAfter: 720h
+  # A small, steady base: at most 2 on-demand GPUs
+  limits:
+    nvidia.com/gpu: "2"
+  disruption:
+    # On-demand nodes are only removed when empty, and only after 5 quiet minutes
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 5m
+---
+apiVersion: karpenter.kwok.sh/v1alpha1
+kind: KWOKNodeClass
+metadata:
+  name: default

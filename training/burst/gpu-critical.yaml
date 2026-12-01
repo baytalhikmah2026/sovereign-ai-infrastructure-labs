@@ -1,0 +1,43 @@
+# Lab 86: GPU work that must not be interrupted (a fraud model the payments path needs).
+# It asks for on-demand capacity only, and a PodDisruptionBudget keeps at least one copy
+# running while Karpenter moves things around.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-critical
+  namespace: ai-training
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: gpu-critical
+  template:
+    metadata:
+      labels:
+        app: gpu-critical
+    spec:
+      nodeSelector:
+        sovereign.local/gpu-vendor: nvidia-sim
+        karpenter.sh/capacity-type: on-demand
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: worker
+          image: docker.io/library/ubuntu:24.04
+          command: ["sleep", "infinity"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gpu-critical
+  namespace: ai-training
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: gpu-critical
