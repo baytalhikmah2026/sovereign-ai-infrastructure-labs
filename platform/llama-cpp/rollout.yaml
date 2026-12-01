@@ -10,8 +10,8 @@ metadata:
     ai.meridian.bank/risk-tier: limited
 spec:
   # One server: during a switch, the old (blue) and new (green) versions run side by side
-  # Lab 61: napping (0) during Module 7; set back to 1 to wake it
-  replicas: 0
+  # Lab 61: napping (0) during Module 7; Lab 94 wakes it as the air-gapped model server
+  replicas: 1
   strategy:
     blueGreen:
       # Envoy reaches the live version through this Service (Lab 47)
@@ -51,16 +51,11 @@ spec:
                   matchLabels:
                     app: llama-cpp
       initContainers:
-        # Fetch the model file from S3 with the serving team's read-only keys (Lab 41)
+        # Fetch the model file from S3 with the serving team's read-only keys (Lab 41).
+        # Lab 94: our own registry's image and only the standard library: no internet at start
         - name: fetch-model
-          image: docker.io/library/python:3.12-slim
-          command:
-            - bash
-            - -c
-            - |
-              set -e
-              pip install --no-cache-dir --quiet s3fs==2026.9.0 fsspec==2026.9.0
-              python /code/fetch_model.py
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command: ["python", "/code/fetch_model.py"]
           env:
             - name: MODEL_FILE
               value: qwen3-0.6b-Q8_0.gguf
@@ -82,7 +77,8 @@ spec:
               mountPath: /code
       containers:
         - name: server
-          image: ghcr.io/ggml-org/llama.cpp:server-v1.1.0
+          # Lab 94: carried in with Skopeo, served from our zot registry
+          image: registry.sovereign.local/ggml-org/llama.cpp:server-v1.1.0
           args:
             - --model
             - /models/qwen3-0.6b-Q8_0.gguf

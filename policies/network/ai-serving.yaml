@@ -42,7 +42,12 @@ metadata:
   name: allow-internet-downloads
   namespace: ai-serving
 spec:
-  podSelector: {}
+  # Lab 94: every Pod here except the air-gapped model server (llama.cpp has no internet door)
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: NotIn
+        values: ["llama-cpp"]
   policyTypes:
     - Egress
   egress:
