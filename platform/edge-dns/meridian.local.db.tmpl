@@ -1,0 +1,11 @@
+; Lab 97: the zone meridian.local on the edge DNS.
+; global.meridian.local is delegated to the k8gb DNS server of each region; the glue names
+; follow k8gb's pattern gslb-ns-<geotag>-<zone>.
+$ORIGIN meridian.local.
+@                  60 IN SOA ns1.meridian.local. admin.meridian.local. 1 60 60 600 30
+@                  60 IN NS  ns1.meridian.local.
+ns1                60 IN A   EU_IP
+global             60 IN NS  gslb-ns-eu-global.meridian.local.
+global             60 IN NS  gslb-ns-us-global.meridian.local.
+gslb-ns-eu-global  60 IN A   EU_IP
+gslb-ns-us-global  60 IN A   US_IP

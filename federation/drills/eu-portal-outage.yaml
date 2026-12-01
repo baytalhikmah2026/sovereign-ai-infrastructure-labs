@@ -1,0 +1,23 @@
+# Lab 97 drill: pretend the EU portal is down. Through Karmada, the EU copy gets 0 replicas.
+# Apply to start the outage, delete to end it:
+#   kubectl --kubeconfig ~/.kube/karmada.config apply -f federation/drills/eu-portal-outage.yaml
+#   kubectl --kubeconfig ~/.kube/karmada.config delete -f federation/drills/eu-portal-outage.yaml
+apiVersion: policy.karmada.io/v1alpha1
+kind: OverridePolicy
+metadata:
+  name: eu-portal-outage
+  namespace: meridian-portal
+spec:
+  resourceSelectors:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: branch-portal
+  overrideRules:
+    - targetCluster:
+        clusterNames:
+          - sovereign-eu
+      overriders:
+        plaintext:
+          - path: /spec/replicas
+            operator: replace
+            value: 0

@@ -1,0 +1,14 @@
+# Lab 97: k8gb 1.0.1 on both clusters. Per cluster, scripts/k8gb/install.sh adds:
+#   k8gb.clusterGeoTag (eu or us) and k8gb.edgeDNSServers (the edge DNS on sovereign-01).
+k8gb:
+  dnsZones:
+    # global.meridian.local is answered by k8gb; it sits inside the bank's zone meridian.local
+    - parentZone: meridian.local
+      loadBalancedZone: global.meridian.local
+      dnsZoneNegTTL: 30
+  # Every k8gb cluster in our network (Lab 91: the EU and US regions)
+  extGslbClustersGeoTags: "eu,us"
+coredns:
+  # k8gb's own DNS server gets the node's address on port 53 (K3s ServiceLB), and k8gb
+  # publishes that address as this cluster's DNS server for global.meridian.local
+  serviceType: LoadBalancer

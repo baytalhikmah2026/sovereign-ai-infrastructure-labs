@@ -1,0 +1,8 @@
+# Applied to each region by hand (k8gb runs per cluster):
+#   kubectl apply -k global/branch-portal
+#   kubectl --kubeconfig ~/.kube/sovereign-us.config apply -k global/branch-portal
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ingress.yaml
+  - gslb.yaml

@@ -1,0 +1,19 @@
+# Lab 97: the portal's global name, on the Ingress (Traefik) of each region.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: branch-portal
+  namespace: meridian-portal
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: portal.global.meridian.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: branch-portal
+                port:
+                  name: http

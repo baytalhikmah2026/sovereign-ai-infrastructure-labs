@@ -1,0 +1,65 @@
+# Lab 97: the edge DNS, a small CoreDNS in the platform namespace on port 30053 of the node.
+# (A real bank runs its edge DNS outside the clusters; here it lives in sovereign-eu.)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-dns
+  namespace: platform
+  labels:
+    app: edge-dns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-dns
+  template:
+    metadata:
+      labels:
+        app: edge-dns
+    spec:
+      containers:
+        - name: coredns
+          image: docker.io/coredns/coredns:1.14.7
+          args: ["-conf", "/etc/coredns/Corefile"]
+          ports:
+            - name: dns-udp
+              containerPort: 5353
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 5353
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/coredns
+      volumes:
+        # Made by scripts/k8gb/edge-dns.sh from the two templates, with this lab's real IPs
+        - name: config
+          configMap:
+            name: edge-dns-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-dns
+  namespace: platform
+spec:
+  type: NodePort
+  selector:
+    app: edge-dns
+  ports:
+    - name: dns-udp
+      port: 53
+      targetPort: dns-udp
+      protocol: UDP
+      nodePort: 30053
+    - name: dns-tcp
+      port: 53
+      targetPort: dns-tcp
+      protocol: TCP
+      nodePort: 30053

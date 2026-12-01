@@ -1,0 +1,15 @@
+# Lab 97: the bank's edge DNS, the server the outside world asks first.
+# meridian.local: our own zone, from a zone file.
+# global.meridian.local: handed to the k8gb DNS servers of both regions.
+meridian.local:5353 {
+    file /etc/coredns/meridian.local.db
+    log
+    errors
+}
+global.meridian.local:5353 {
+    forward . EU_IP:53 US_IP:53 {
+        health_check 5s
+    }
+    log
+    errors
+}

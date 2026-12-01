@@ -1,0 +1,17 @@
+# Lab 97: global load balancing for the portal. Customers get the EU region while it's
+# healthy, and the US region only when the EU copies are down (failover, EU first).
+apiVersion: k8gb.io/v1beta1
+kind: Gslb
+metadata:
+  name: branch-portal
+  namespace: meridian-portal
+spec:
+  resourceRef:
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    name: branch-portal
+  strategy:
+    type: failover
+    primaryGeoTag: eu
+    # Clients may keep an answer for 5 seconds only, so a switch is noticed quickly
+    dnsTtlSeconds: 5
