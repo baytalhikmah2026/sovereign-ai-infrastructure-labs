@@ -1,0 +1,52 @@
+# Lab 87: what an answer costs. OpenCost (Lab 85) publishes the hourly price of every node's
+# vCPU, GiB of memory and GPU, and how much of each a container has reserved; vLLM counts
+# its tokens. Recording rules join the two and keep the results as new, cheap-to-read series.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cost-per-token
+  namespace: observability
+spec:
+  groups:
+    - name: model-cost
+      interval: 1m
+      rules:
+        # EUR per hour for everything the model server has reserved (CPU + memory + GPU)
+        - record: meridian:model_server_cost_eur_per_hour
+          expr: |
+            sum(
+              container_cpu_allocation{namespace="ai-serving", container="vllm"}
+              * on (node) group_left () avg by (node) (node_cpu_hourly_cost)
+            )
+            + sum(
+              container_memory_allocation_bytes{namespace="ai-serving", container="vllm"} / 2^30
+              * on (node) group_left () avg by (node) (node_ram_hourly_cost)
+            )
+            + (
+              sum(
+                container_gpu_allocation{namespace="ai-serving", container="vllm"}
+                * on (node) group_left () avg by (node) (node_gpu_hourly_cost)
+              ) or vector(0)
+            )
+        # Tokens the model reads and writes per second (prompt + generated)
+        - record: meridian:model_tokens_per_second
+          expr: |
+            sum(rate(vllm:prompt_tokens_total[5m])) + sum(rate(vllm:generation_tokens_total[5m]))
+        # EUR per 1,000 tokens, only while the model is actually working
+        - record: meridian:model_cost_eur_per_1k_tokens
+          expr: |
+            meridian:model_server_cost_eur_per_hour
+            / (meridian:model_tokens_per_second * 3600) * 1000
+            and meridian:model_tokens_per_second > 0
+    - name: agent-cost
+      interval: 1m
+      rules:
+        # Each agent's share of the model's tokens over the last hour (0 to 1)
+        - record: meridian:agent_token_share
+          expr: |
+            sum by (agent) (rate(gateway_model_tokens_total[1h]))
+            / scalar(sum(rate(gateway_model_tokens_total[1h])))
+        # Showback: each agent's share of the model server's hourly cost
+        - record: meridian:agent_cost_eur_per_hour
+          expr: |
+            meridian:agent_token_share * scalar(meridian:model_server_cost_eur_per_hour)
