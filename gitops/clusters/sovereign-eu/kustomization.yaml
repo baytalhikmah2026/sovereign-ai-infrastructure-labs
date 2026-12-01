@@ -50,3 +50,4 @@ resources:
   - webhooks.yaml
   - observability.yaml
   - opencost.yaml
+  - chaos-mesh.yaml

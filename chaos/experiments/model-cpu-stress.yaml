@@ -1,0 +1,22 @@
+# Experiment 2 (Lab 88): something else on the model server's machine eats CPU.
+# Hypothesis: answers get slower, the SlowFirstToken alert does NOT fire for a 3-minute
+# spike (it waits 10 minutes), and everything is back to normal when the stress ends.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: model-cpu-stress
+  namespace: ai-serving
+spec:
+  mode: one
+  selector:
+    namespaces:
+      - ai-serving
+    labelSelectors:
+      app: vllm
+  containerNames:
+    - vllm
+  stressors:
+    cpu:
+      workers: 2
+      load: 100
+  duration: 3m

@@ -1,0 +1,30 @@
+# Experiment 3 (Lab 88): the network between the model and the agents gets slow.
+# Hypothesis: every model round in a trace takes about 2 seconds longer, answers still
+# arrive, and nothing is left behind when the delay ends.
+# The delay sits on the model's side (its replies to the gateway Pods): requests to a
+# Service only get the real Pod address after they leave the sender, replies never change.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: model-network-delay
+  namespace: ai-serving
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces:
+      - ai-serving
+    labelSelectors:
+      app: vllm
+  direction: to
+  target:
+    mode: all
+    selector:
+      namespaces:
+        - ai-agents
+      labelSelectors:
+        app: agent-gateway
+  delay:
+    latency: 2s
+    jitter: 200ms
+  duration: 3m

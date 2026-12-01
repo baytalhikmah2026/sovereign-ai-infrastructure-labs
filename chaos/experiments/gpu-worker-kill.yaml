@@ -1,0 +1,16 @@
+# Experiment 1 (Lab 88): a GPU worker dies suddenly.
+# Hypothesis: Kubernetes starts a replacement, and it gets a GPU again within a minute.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: gpu-worker-kill
+  namespace: ai-training
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - ai-training
+    labelSelectors:
+      app: gpu-worker
+  gracePeriod: 0
