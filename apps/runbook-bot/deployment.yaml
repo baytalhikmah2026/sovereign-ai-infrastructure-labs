@@ -1,0 +1,76 @@
+# Lab 89: the runbook bot in ai-agents. Its own ServiceAccount may restart one Deployment
+# (policies/rbac/runbook-bot.yaml); nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: runbook-bot
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runbook-bot
+  labels:
+    app: runbook-bot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: runbook-bot
+  template:
+    metadata:
+      labels:
+        app: runbook-bot
+    spec:
+      serviceAccountName: runbook-bot
+      containers:
+        - name: runbook-bot
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet -r /code/requirements.txt
+              exec uvicorn app:app --app-dir /code --host 0.0.0.0 --port 8080
+          env:
+            - name: BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: runbook-bot-token
+                  key: token
+            - name: REDIS_HOST
+              value: redis.ai-data.svc.cluster.local
+            - name: REDIS_DB
+              value: "2"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /code
+      volumes:
+        - name: code
+          configMap:
+            name: runbook-bot-code

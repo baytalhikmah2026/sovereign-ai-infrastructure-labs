@@ -82,8 +82,11 @@ metadata:
   namespace: ai-agents
 spec:
   podSelector:
-    matchLabels:
-      app: agent-gateway
+    # Lab 89: the runbook bot keeps its incident log in the same Redis (database 2)
+    matchExpressions:
+      - key: app
+        operator: In
+        values: ["agent-gateway", "runbook-bot"]
   policyTypes:
     - Egress
   egress:
@@ -224,3 +227,46 @@ spec:
       ports:
         - protocol: TCP
           port: 4318
+---
+# Lab 89: Alertmanager (observability) delivers alerts to the runbook bot.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-alerts-from-alertmanager
+  namespace: ai-agents
+spec:
+  podSelector:
+    matchLabels:
+      app: runbook-bot
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alertmanager
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Lab 89: the runbook bot talks to the Kubernetes API to restart the model server.
+# The API's Service address (port 443) is translated to the server's own port 6443 on the
+# node before network rules are checked, so 6443 is the port that has to be open.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kube-api
+  namespace: ai-agents
+spec:
+  podSelector:
+    matchLabels:
+      app: runbook-bot
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 6443

@@ -152,9 +152,12 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: ai-agents
+          # Lab 89: and the runbook bot's incident log
           podSelector:
-            matchLabels:
-              app: agent-gateway
+            matchExpressions:
+              - key: app
+                operator: In
+                values: ["agent-gateway", "runbook-bot"]
       ports:
         - protocol: TCP
           port: 6379

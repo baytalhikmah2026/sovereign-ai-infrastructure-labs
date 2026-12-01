@@ -4,3 +4,4 @@ resources:
   - research.yaml
   - ops.yaml
   - model-loader.yaml
+  - runbook-bot.yaml

@@ -1,0 +1,18 @@
+# Lab 89: the runbook bot in ai-agents (it posts to the stand-ins and reads the model).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: runbook-bot
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./apps/runbook-bot
+  prune: true
+  wait: true
+  timeout: 5m
+  dependsOn:
+    - name: network
+    - name: stand-ins
+  sourceRef:
+    kind: GitRepository
+    name: sovereign-ai

@@ -57,7 +57,32 @@ spec:
     # Lab 81: Alertmanager receives the alerts; Lab 89 gives it a receiver that acts on them
     alertmanager:
       enabled: true
+      # Lab 89: every alert goes to the runbook bot (Watchdog, the "always firing" test
+      # alert, goes nowhere). The bot's token is read from a Secret made by hand.
+      config:
+        route:
+          receiver: runbook-bot
+          group_by: ["alertname", "namespace"]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 4h
+          routes:
+            - receiver: "null"
+              matchers:
+                - alertname = "Watchdog"
+        receivers:
+          - name: "null"
+          - name: runbook-bot
+            webhook_configs:
+              - url: http://runbook-bot.ai-agents.svc.cluster.local/alerts
+                send_resolved: true
+                http_config:
+                  authorization:
+                    type: Bearer
+                    credentials_file: /etc/alertmanager/secrets/runbook-bot-token/token
       alertmanagerSpec:
+        secrets:
+          - runbook-bot-token
         resources:
           requests:
             cpu: 20m

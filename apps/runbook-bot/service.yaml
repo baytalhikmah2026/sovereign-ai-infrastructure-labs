@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: runbook-bot
+  labels:
+    app: runbook-bot
+spec:
+  selector:
+    app: runbook-bot
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
