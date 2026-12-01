@@ -1,0 +1,12 @@
+# kubectl apply -k training/leakhunt: the leak-hunt Job (CPU path, memray) and the worker code.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-training
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: leakhunt-code
+    files:
+      - leaky_worker.py
+generatorOptions:
+  disableNameSuffixHash: true

@@ -1,0 +1,56 @@
+# Lab 84: run the scoring worker under memray (CPU path), then print where the memory went.
+# The Pod stays for KEEP_SECONDS afterwards, so the reports can be copied out with kubectl cp.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: leak-hunt
+  labels:
+    app: leak-hunt
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: leak-hunt
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: worker
+          image: registry.sovereign.local/sovereign/python:3.12-slim
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              pip install --no-cache-dir --quiet memray==1.20.0
+              mkdir -p /reports
+              memray run --output /reports/worker.bin /code/leaky_worker.py
+              echo "=== Where the memory was at its peak (memray summary) ==="
+              memray summary /reports/worker.bin
+              memray flamegraph --leaks --output /reports/leaks.html /reports/worker.bin
+              echo "Reports ready in /reports; keeping the Pod for ${KEEP_SECONDS} s"
+              sleep "${KEEP_SECONDS}"
+          env:
+            - name: FIXED
+              value: "0"
+            - name: KEEP_SECONDS
+              value: "600"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+            - name: reports
+              mountPath: /reports
+      volumes:
+        - name: code
+          configMap:
+            name: leakhunt-code
+        - name: reports
+          emptyDir:
+            sizeLimit: 512Mi

@@ -1,0 +1,42 @@
+# GPU path (kubectl apply -k training/leakhunt/gpu): the same Job on a real NVIDIA card.
+# PyTorch's CUDA build replaces memray; the worker records GPU allocations and writes a snapshot.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../
+patches:
+  - target:
+      kind: Job
+      name: leak-hunt
+    patch: |-
+      - op: add
+        path: /spec/template/spec/runtimeClassName
+        value: nvidia
+      - op: add
+        path: /spec/template/spec/tolerations
+        value:
+          - key: nvidia.com/gpu
+            operator: Exists
+            effect: NoSchedule
+      - op: replace
+        path: /spec/template/spec/containers/0/command/2
+        value: |
+          set -e
+          pip install --no-cache-dir --quiet torch==2.15.0
+          python /code/leaky_worker.py
+          echo "Reports ready in /reports; keeping the Pod for ${KEEP_SECONDS} s"
+          sleep "${KEEP_SECONDS}"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: DEVICE
+          value: cuda
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            memory: 3Gi
+            nvidia.com/gpu: 1
