@@ -200,3 +200,27 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+---
+# Lab 83: the gateway sends its traces to the OpenTelemetry Collector in observability (OTLP over HTTP).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-traces-to-collector
+  namespace: ai-agents
+spec:
+  podSelector:
+    matchLabels:
+      app: agent-gateway
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app: otel-collector
+      ports:
+        - protocol: TCP
+          port: 4318

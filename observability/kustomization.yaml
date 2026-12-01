@@ -4,6 +4,8 @@ resources:
   - monitors/vllm.yaml
   - monitors/agent-gateway.yaml
   - rules/platform-alerts.yaml
+  - tracing/collector.yaml
+  - tracing/jaeger.yaml
 # Lab 82: dashboards as ConfigMaps; Grafana's sidecar loads every ConfigMap with this label
 configMapGenerator:
   - name: meridian-dashboards
@@ -15,3 +17,8 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  # Lab 83: the Collector's settings
+  - name: otel-collector-config
+    namespace: observability
+    files:
+      - config.yaml=tracing/collector-config.yaml

@@ -44,6 +44,11 @@ spec:
                 secretKeyRef:
                   name: redis-auth
                   key: password
+            # Lab 83: where traces go, and the name they carry
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability.svc.cluster.local:4318
+            - name: OTEL_SERVICE_NAME
+              value: agent-gateway
           ports:
             - name: http
               containerPort: 8080

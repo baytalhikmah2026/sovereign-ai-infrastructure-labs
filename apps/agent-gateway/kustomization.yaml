@@ -11,6 +11,7 @@ configMapGenerator:
       - contracts.py
       - governor.py
       - metrics.py
+      - tracing.py
       - requirements.txt
   # Which MCP servers the gateway uses, which of their tools agents may call (Lab 73),
   # and each agent's budget (Lab 79)

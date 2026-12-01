@@ -28,6 +28,7 @@ from mcp.types import TextContent
 from metrics import ASK_SECONDS, ASKS, MODEL_TOKENS, THROTTLED, record_tool
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field, ValidationError
+from tracing import mark_error, setup_tracing, tracer
 
 VLLM_URL = os.environ.get("VLLM_URL", "http://vllm.ai-serving.svc.cluster.local:8000")
 MODEL = os.environ.get("MODEL", "qwen3-0.6b")
@@ -93,6 +94,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Meridian agent gateway", lifespan=lifespan)
+# Lab 83: traces for every question (before the model client is created)
+setup_tracing(app)
 # Lab 79: give up connecting after 5 seconds, so a missing model is noticed quickly
 llm = httpx.AsyncClient(base_url=VLLM_URL, timeout=httpx.Timeout(300, connect=5))
 memory = redis.Redis(
@@ -175,6 +178,23 @@ def explain(error: ValidationError) -> str:
 
 
 async def call_tool(name: str, arguments: dict) -> dict:
+    """Lab 83: one span per tool call, with the tool's name and how it ended."""
+    with tracer.start_as_current_span(f"tool {name}") as span:
+        span.set_attribute("tool.name", name)
+        try:
+            outcome = await route_tool(name, arguments)
+        except HTTPException as refused:
+            span.set_attribute("tool.outcome", "refused")
+            mark_error(span, refused.detail)
+            raise
+        span.set_attribute("tool.server", outcome["server"])
+        span.set_attribute("tool.outcome", outcome["rejected"] or ("error" if outcome["is_error"] else "ok"))
+        if outcome["is_error"]:
+            mark_error(span, str(outcome["result"])[:200])
+        return outcome
+
+
+async def route_tool(name: str, arguments: dict) -> dict:
     """Route one tool call to the server that owns it, with the security and contract checks first."""
     entry = catalogue.get(name)
     if entry is None:
@@ -239,6 +259,22 @@ def openai_tools() -> list[dict]:
 
 
 async def chat(messages: list[dict], tools: list[dict] | None) -> dict:
+    """Lab 83: one span per model call, with the model name and the tokens it used."""
+    with tracer.start_as_current_span("model chat") as span:
+        span.set_attribute("gen_ai.request.model", MODEL)
+        span.set_attribute("gen_ai.request.tools", len(tools or []))
+        before = tokens_used.get()
+        try:
+            reply = await ask_model(messages, tools)
+        except HTTPException as failed:
+            mark_error(span, failed.detail)
+            raise
+        span.set_attribute("gen_ai.usage.total_tokens", tokens_used.get() - before)
+        span.set_attribute("gen_ai.response.tool_calls", len(reply.get("tool_calls") or []))
+        return reply
+
+
+async def ask_model(messages: list[dict], tools: list[dict] | None) -> dict:
     """One request to vLLM; Qwen3's thinking mode is switched off for short, direct answers."""
     body = {
         "model": MODEL,
