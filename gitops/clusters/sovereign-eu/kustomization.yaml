@@ -49,3 +49,4 @@ resources:
   - mcp-sandbox.yaml
   - webhooks.yaml
   - observability.yaml
+  - opencost.yaml
