@@ -53,3 +53,4 @@ resources:
   - runbook-bot.yaml
   - ai-act.yaml
   - dataspace.yaml
+  - trivy-operator.yaml

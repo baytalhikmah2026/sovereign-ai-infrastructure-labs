@@ -1,0 +1,52 @@
+# Trivy Operator 0.36.1 (chart 0.38.1), Lab 99: checks the cluster against the CIS Kubernetes
+# Benchmark and audits workload configuration and RBAC, and keeps the results as reports.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: aqua
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://aquasecurity.github.io/helm-charts/
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: trivy-operator
+  namespace: flux-system
+spec:
+  interval: 30m
+  releaseName: trivy-operator
+  targetNamespace: trivy-system
+  install:
+    createNamespace: true
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  chart:
+    spec:
+      chart: trivy-operator
+      version: "0.38.1"
+      sourceRef:
+        kind: HelmRepository
+        name: aqua
+  values:
+    operator:
+      # Configuration, RBAC and node checks only. Image vulnerability scans would download a
+      # large database and scan every image, too much for our laptop cluster.
+      vulnerabilityScannerEnabled: false
+      sbomGenerationEnabled: false
+      exposedSecretScannerEnabled: false
+      # At most 2 scan jobs at a time
+      scanJobsConcurrentLimit: 2
+    compliance:
+      # The CIS Kubernetes Benchmark, refreshed every 15 minutes while we work on it
+      specs:
+        - k8s-cis-1.23
+      cron: "*/15 * * * *"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
