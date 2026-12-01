@@ -74,9 +74,9 @@ spec:
       region: us-east-1
       useVirtualHost: false
     # Small budgets: one of each, sized for our lab nodes.
-    # Lab 65 napped them; Lab 68 woke them; Lab 70 (end of Module 7) puts them to sleep (0).
+    # Lab 65 napped them; Lab 68 woke them; Lab 70 put them to sleep; Lab 100 wakes them (1).
     proxy:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -84,7 +84,7 @@ spec:
         limits:
           memory: 512Mi
     mixCoordinator:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -92,7 +92,7 @@ spec:
         limits:
           memory: 512Mi
     queryNode:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -100,7 +100,7 @@ spec:
         limits:
           memory: 1Gi
     dataNode:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m
@@ -108,7 +108,7 @@ spec:
         limits:
           memory: 1Gi
     streamingNode:
-      replicas: 0
+      replicas: 1
       resources:
         requests:
           cpu: 100m

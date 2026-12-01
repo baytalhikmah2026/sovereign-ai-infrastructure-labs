@@ -1,0 +1,26 @@
+# Lab 100, the final drill: cut the agent gateway off from the model server for 2 minutes.
+# Hypothesis: the gateway's circuit breaker opens (Lab 79) and agents fail fast instead of
+# hanging; the alerts and the runbook bot react (Labs 81, 89); when the partition ends,
+# answers come back by themselves, and the incident shows up in the DORA numbers (Lab 90).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: capstone-partition
+  namespace: ai-serving
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces:
+      - ai-serving
+    labelSelectors:
+      app: vllm
+  direction: both
+  target:
+    mode: all
+    selector:
+      namespaces:
+        - ai-agents
+      labelSelectors:
+        app: agent-gateway
+  duration: 2m

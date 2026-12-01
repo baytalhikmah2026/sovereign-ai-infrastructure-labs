@@ -36,6 +36,15 @@ spec:
             team: ai-agents
           annotations:
             summary: "Agent {{ $labels.agent }} keeps hitting its budget."
+        # Lab 100: the agents' questions keep failing (for example, the model can't be reached)
+        - alert: AgentAnswersFailing
+          expr: sum(rate(gateway_asks_total{outcome="failed"}[2m])) > 0.02
+          for: 1m
+          labels:
+            severity: critical
+            team: ai-agents
+          annotations:
+            summary: "Agents' questions are failing ({{ $value | humanize }} per second): check the path to the model."
     - name: gpu
       rules:
         - alert: GPUMemoryAlmostFull

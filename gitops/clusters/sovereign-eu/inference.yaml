@@ -29,8 +29,8 @@ spec:
   timeout: 15m
   values:
     # Lab 61 napped it for Module 7; Lab 73 wakes it (1) for the agents;
-    # Lab 91 naps it again (0) to make room for the second region; Lab 100 wakes it
-    replicaCount: 0
+    # Lab 91 napped it again (0) to make room for the second region; Lab 100 wakes it
+    replicaCount: 1
     model:
       maxModelLen: 4096
     # Up to 16 conversations at once: measured against 2 with vllm bench (Lab 42)

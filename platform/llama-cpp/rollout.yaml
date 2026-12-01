@@ -10,8 +10,9 @@ metadata:
     ai.meridian.bank/risk-tier: limited
 spec:
   # One server: during a switch, the old (blue) and new (green) versions run side by side
-  # Lab 61: napping (0) during Module 7; Lab 94 wakes it as the air-gapped model server
-  replicas: 1
+  # Lab 61: napping (0) during Module 7; Lab 94 woke it as the air-gapped model server;
+  # Lab 100: vLLM is back for the capstone, so llama.cpp naps again (0)
+  replicas: 0
   strategy:
     blueGreen:
       # Envoy reaches the live version through this Service (Lab 47)
