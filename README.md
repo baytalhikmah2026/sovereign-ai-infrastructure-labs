@@ -19,6 +19,23 @@ cd sovereign-ai-infrastructure-labs
 git checkout lab-12
 ```
 
+## 📄 Cheat sheets, one per module
+
+One picture you can walk around in 3D, with every command, the key words, common errors and interview questions. Open the interactive page, or print the PDF and pin it above your desk. 📌
+
+| Module | Interactive page | PDF |
+|---|---|---|
+| Module 1: Foundations & The Local AI Sandbox | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-01.html) | [PDF](cheatsheets/Module%201%20Cheat%20Sheet.pdf) |
+| Module 2: Enterprise Containerization & GitOps | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-02.html) | [PDF](cheatsheets/Module%202%20Cheat%20Sheet.pdf) |
+| Module 3: Accelerated Compute Fundamentals | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-03.html) | [PDF](cheatsheets/Module%203%20Cheat%20Sheet.pdf) |
+| Module 4: Distributed Training Networks | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-04.html) | [PDF](cheatsheets/Module%204%20Cheat%20Sheet.pdf) |
+| Module 5: Serving Infrastructure & Inference Scaling | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-05.html) | [PDF](cheatsheets/Module%205%20Cheat%20Sheet.pdf) |
+| Module 6: Hardware-Rooted Security & Zero Trust AI | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-06.html) | [PDF](cheatsheets/Module%206%20Cheat%20Sheet.pdf) |
+| Module 7: Sovereign Data Pipelines & Vector Architectures | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-07.html) | [PDF](cheatsheets/Module%207%20Cheat%20Sheet.pdf) |
+| Module 8: Agentic Orchestration & MCP | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-08.html) | [PDF](cheatsheets/Module%208%20Cheat%20Sheet.pdf) |
+| Module 9: Observability, Resilience & FinOps | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-09.html) | [PDF](cheatsheets/Module%209%20Cheat%20Sheet.pdf) |
+| Module 10: Sovereign Deployment & Decentralized Research | [Open](https://baytalhikmah2026.github.io/sovereign-ai-infrastructure-labs/cheatsheets/module-10.html) | [PDF](cheatsheets/Module%2010%20Cheat%20Sheet.pdf) |
+
 ## Module 1: Foundations & The Local AI Sandbox
 
 - [Lab 1: Architecting the Baseline: System Requirements and CLI Tooling](https://github.com/baytalhikmah2026/sovereign-ai-infrastructure-labs/tree/lab-01)
